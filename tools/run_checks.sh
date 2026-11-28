@@ -6,6 +6,9 @@ cd "$(dirname "$0")/.."
 GODOT="${1:-godot}"
 LOG="$(mktemp)"
 
+# On a fresh checkout the first pass starts before the project font has been
+# imported and reports it as missing, so only the second pass is checked.
+"$GODOT" --headless --path . --import
 "$GODOT" --headless --path . --import 2>&1 | tee "$LOG"
 "$GODOT" --headless --fixed-fps 60 --path . res://tests/test_runner.tscn 2>&1 | tee -a "$LOG"
 
