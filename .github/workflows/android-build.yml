@@ -177,7 +177,9 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           cores: 4
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          # Plain SwiftShader GL cannot link Godot's shaders (godotengine/godot#109550);
+          # ANGLE on top of SwiftShader Vulkan can.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: tools/emulator_smoke.sh build/emulator-test.apk
 

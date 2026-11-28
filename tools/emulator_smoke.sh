@@ -10,6 +10,11 @@ mkdir -p "$OUT"
 
 dump_log() { adb logcat -d > "$OUT/logcat.txt"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+check_frame() {
+	adb exec-out screencap > "$OUT/frame.raw"
+	python3 tools/check_frame.py "$OUT/frame.raw" || fail "$1 is not rendered correctly"
+	rm "$OUT/frame.raw"
+}
 
 fail() {
 	echo "FAIL: $1"
@@ -39,6 +44,7 @@ adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 > /dev/null
 wait_for "[CarRush] main menu ready"
 sleep 12
 shot 1_menu
+check_frame "main menu"
 
 # Screen size as the (landscape) app sees it.
 read -r WIDTH HEIGHT < <(python3 -c 'import struct,sys; d=open(sys.argv[1],"rb").read(24); print(*struct.unpack(">II", d[16:24]))' "$OUT/1_menu.png")
@@ -53,6 +59,7 @@ adb shell input tap $(( WIDTH - $(px 277) )) "$(px 381)"
 wait_for "[CarRush] game ready"
 sleep 12
 shot 2_game
+check_frame "game"
 
 # Hold the gas button.
 GAS_X=$(( WIDTH - $(px 150) ))
