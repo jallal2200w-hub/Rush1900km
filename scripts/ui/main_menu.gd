@@ -35,7 +35,7 @@ func _ready() -> void:
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
 	_orbit(0.0)
-	print("[CarRush] main menu ready")
+	_report_layout()
 
 
 func _exit_tree() -> void:
@@ -52,12 +52,9 @@ func _build_ui() -> void:
 	layer.add_child(screen)
 	_holder = MarginContainer.new()
 	_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var margin := UiStyle.safe_margins(get_viewport())
-	_holder.add_theme_constant_override("margin_left", int(margin.x) + 40)
-	_holder.add_theme_constant_override("margin_top", int(margin.y) + 24)
-	_holder.add_theme_constant_override("margin_right", int(margin.z) + 56)
-	_holder.add_theme_constant_override("margin_bottom", int(margin.w) + 24)
 	screen.add_child(_holder)
+	screen.resized.connect(_apply_margins)
+	_apply_margins()
 
 	_main_panel = UiStyle.panel()
 	_main_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -92,6 +89,24 @@ func _build_ui() -> void:
 	_loading.hide()
 	screen.add_child(_loading)
 	_show_settings(false)
+
+
+func _apply_margins() -> void:
+	var margin := UiStyle.safe_margins(get_viewport())
+	_holder.add_theme_constant_override("margin_left", int(margin.x) + 40)
+	_holder.add_theme_constant_override("margin_top", int(margin.y) + 24)
+	_holder.add_theme_constant_override("margin_right", int(margin.z) + 56)
+	_holder.add_theme_constant_override("margin_bottom", int(margin.w) + 24)
+
+
+## Waits for the window to settle, then reports the layout.
+func _report_layout() -> void:
+	await get_tree().create_timer(3.0).timeout
+	_apply_margins()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	UiStyle.log_position("start", start_button)
+	print("[CarRush] main menu ready")
 
 
 func start_game() -> void:

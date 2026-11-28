@@ -76,7 +76,7 @@ func _test_maps() -> void:
 func _test_menu() -> void:
 	print("menu")
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
-	await _frames(10)
+	await _frames(240)
 	var menu := get_tree().current_scene
 	check(menu.name == "MainMenu", "main menu opens")
 	menu.settings_button.pressed.emit()
@@ -94,7 +94,7 @@ func _test_menu() -> void:
 	Settings.steering_sensitivity = 1.0
 	Settings.changed.emit()
 	menu.start_button.pressed.emit()
-	await _frames(15)
+	await _frames(180)
 	_game = get_tree().current_scene
 	check(_game != null and _game.name == "Game", "start button opens the game")
 

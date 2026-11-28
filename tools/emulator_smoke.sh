@@ -56,20 +56,23 @@ read -r WIDTH HEIGHT < <(python3 -c 'import struct,sys; d=open(sys.argv[1],"rb")
 echo "screen ${WIDTH}x${HEIGHT}"
 [ "$WIDTH" -gt "$HEIGHT" ] || fail "the game is not in landscape"
 
-# UI units are relative to a 720 px tall viewport.
-px() { echo $(( $1 * HEIGHT / 720 )); }
+# The game logs where its buttons are; they must be on screen.
+locate() {
+	read -r X Y < <(grep -F "[CarRush] at $1 " "$OUT/logcat.txt" | tail -1 | sed -E "s/.*at $1 ([0-9-]+) ([0-9-]+).*/\1 \2/")
+	grep -F "[CarRush] at $1 " "$OUT/logcat.txt" | tail -1
+	[ "$X" -gt 0 ] && [ "$X" -lt "$WIDTH" ] && [ "$Y" -gt 0 ] && [ "$Y" -lt "$HEIGHT" ] || fail "button '$1' is off screen"
+}
 
-# Start button (right-hand panel).
-adb shell input tap $(( WIDTH - $(px 277) )) "$(px 381)"
+locate start
+adb shell input tap "$X" "$Y"
 wait_for "[CarRush] game ready"
 sleep 12
 shot 2_game
 check_frame "game"
 
 # Hold the gas button.
-GAS_X=$(( WIDTH - $(px 150) ))
-GAS_Y=$(( HEIGHT - $(px 150) ))
-adb shell input swipe "$GAS_X" "$GAS_Y" "$GAS_X" "$GAS_Y" 15000 &
+locate gas
+adb shell input swipe "$X" "$Y" "$X" "$Y" 15000 &
 HOLD=$!
 sleep 11
 shot 3_driving

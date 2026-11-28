@@ -55,6 +55,14 @@ func _ready() -> void:
 	pause_menu.menu_requested.connect(go_to_menu)
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
+	_report_layout()
+
+
+func _report_layout() -> void:
+	await get_tree().create_timer(2.0).timeout
+	controls.layout()
+	hud.layout()
+	UiStyle.log_position("gas", controls.gas)
 	print("[CarRush] game ready")
 
 
