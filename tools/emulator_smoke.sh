@@ -36,6 +36,11 @@ wait_for() {
 	fail "timed out waiting for '$1'"
 }
 
+# A freshly booted emulator is still applying system overlays, which recreates
+# whatever activity is on screen. Let it settle before launching the game.
+adb shell am wait-for-broadcast-idle > /dev/null
+sleep 45
+
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb install "$APK"
 adb logcat -G 16M
