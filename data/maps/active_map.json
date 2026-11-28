@@ -1,0 +1,6 @@
+{
+	"name": "پیست آزمایشی",
+	"provider": "local_route",
+	"file": "res://data/maps/test_circuit.json",
+	"attribution": ""
+}

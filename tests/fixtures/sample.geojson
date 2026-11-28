@@ -1,0 +1,12 @@
+{
+	"type": "FeatureCollection",
+	"_comment": "Synthetic importer fixture, not real map data.",
+	"features": [
+		{"type": "Feature", "properties": {"name": "short", "highway": "secondary"},
+		 "geometry": {"type": "LineString", "coordinates": [[51.3381, 35.6997], [51.3391, 35.6997]]}},
+		{"type": "Feature", "properties": {"name": "long", "highway": "primary", "lanes": "3"},
+		 "geometry": {"type": "LineString", "coordinates": [[51.3381, 35.6997], [51.3381, 35.7047], [51.3381, 35.7097]]}},
+		{"type": "Feature", "properties": {"name": "ignored"},
+		 "geometry": {"type": "Point", "coordinates": [51.3381, 35.6997]}}
+	]
+}

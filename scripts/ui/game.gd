@@ -1,0 +1,126 @@
+extends Node
+## Driving session: world, car, camera, HUD, touch controls and pause menu.
+
+const MENU_SCENE := "res://scenes/main_menu.tscn"
+const CAR_SCENE := preload("res://scenes/car.tscn")
+
+var world: World
+var car: CarController
+var camera: ChaseCamera
+var hud: Hud
+var controls: TouchControls
+var pause_menu: PauseMenu
+var _moved := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = false
+	var level := Node3D.new()
+	level.name = "Level"
+	level.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(level)
+	world = World.new()
+	world.name = "World"
+	level.add_child(world)
+	car = CAR_SCENE.instantiate()
+	level.add_child(car)
+	car.teleport(world.spawn_transform())
+	camera = ChaseCamera.new()
+	level.add_child(camera)
+	camera.follow(car)
+	camera.make_current()
+
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = Hud.new()
+	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
+	layer.add_child(hud)
+	hud.show_credit(world.provider.attribution if world.provider else "")
+	if not world.load_error.is_empty():
+		hud.show_credit("خطا در بارگذاری نقشه: %s" % world.load_error)
+	controls = TouchControls.new()
+	controls.process_mode = Node.PROCESS_MODE_PAUSABLE
+	layer.add_child(controls)
+	pause_menu = PauseMenu.new()
+	layer.add_child(pause_menu)
+	pause_menu.hide()
+
+	controls.pause_requested.connect(set_paused.bind(true))
+	controls.reset_requested.connect(reset_car)
+	pause_menu.resume_requested.connect(set_paused.bind(false))
+	pause_menu.reset_requested.connect(func() -> void:
+		reset_car()
+		set_paused(false))
+	pause_menu.menu_requested.connect(go_to_menu)
+	Settings.changed.connect(_apply_settings)
+	_apply_settings()
+	print("[CarRush] game ready")
+
+
+func _exit_tree() -> void:
+	if Settings.changed.is_connected(_apply_settings):
+		Settings.changed.disconnect(_apply_settings)
+
+
+func set_paused(value: bool) -> void:
+	controls.release_all()
+	controls.visible = not value
+	get_tree().paused = value
+	print("[CarRush] paused" if value else "[CarRush] resumed")
+	if value:
+		pause_menu.open()
+	else:
+		pause_menu.hide()
+
+
+func reset_car() -> void:
+	car.teleport(world.recovery_transform(car.global_transform))
+	camera.snap()
+
+
+func go_to_menu() -> void:
+	controls.release_all()
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MENU_SCENE)
+
+
+func _process(_delta: float) -> void:
+	if get_tree().paused:
+		return
+	hud.update_from(car)
+	# Logged once; the Android smoke test uses it to prove touch driving works.
+	if not _moved and car.speed_kmh() > 20.0:
+		_moved = true
+		print("[CarRush] car is moving")
+	if car.global_position.y < -5.0:
+		reset_car()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		_back()
+	elif event.is_action_pressed("reset_car") and not get_tree().paused:
+		reset_car()
+
+
+func _notification(what: int) -> void:
+	if not is_node_ready():
+		return
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if not get_tree().paused:
+			set_paused(true)
+
+
+func _back() -> void:
+	if not get_tree().paused:
+		set_paused(true)
+	elif not pause_menu.go_back():
+		set_paused(false)
+
+
+func _apply_settings() -> void:
+	Settings.apply_graphics(get_viewport(), world.sun)
+	camera.snap()

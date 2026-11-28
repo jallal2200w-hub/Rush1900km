@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CarAppearance" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/car_appearance.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "کوپه مشکی"
+paint_color = Color(0.035, 0.045, 0.07, 1)
+taillight_color = Color(1, 0.04, 0.03, 1)
+accent_color = Color(0.1, 0.55, 1, 1)
+plate_text = "۱۹۰۰"

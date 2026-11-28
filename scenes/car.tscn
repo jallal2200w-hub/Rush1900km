@@ -1,0 +1,24 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/car_controller.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/vehicle/car_visual.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vehicles/player_car_spec.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vehicles/player_car.tres" id="4"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(2, 1.2, 4.6)
+
+[node name="Car" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 3
+floor_snap_length = 0.3
+script = ExtResource("1")
+spec = ExtResource("3")
+appearance = ExtResource("4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("Box")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("2")

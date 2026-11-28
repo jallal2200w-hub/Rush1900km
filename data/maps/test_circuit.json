@@ -1,0 +1,17 @@
+{
+	"_comment": "Fictional test circuit. control_points are [x, z] in metres; -z is north.",
+	"roads": [
+		{
+			"name": "test_circuit",
+			"width": 16.0,
+			"lanes": 4,
+			"closed": true,
+			"guardrails": true,
+			"control_points": [
+				[0, 0], [0, -250], [0, -500], [60, -700], [250, -820], [480, -780],
+				[620, -600], [600, -380], [480, -210], [510, 0], [640, 210],
+				[580, 430], [370, 530], [140, 470], [20, 280]
+			]
+		}
+	]
+}

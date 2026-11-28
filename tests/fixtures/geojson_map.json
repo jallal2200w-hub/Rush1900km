@@ -1,0 +1,1 @@
+{"name": "fixture", "provider": "geojson", "file": "res://tests/fixtures/sample.geojson", "attribution": "fixture"}

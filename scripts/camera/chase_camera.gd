@@ -1,0 +1,61 @@
+class_name ChaseCamera
+extends Camera3D
+## Third-person camera that follows behind the car.
+
+const BASE_DISTANCE := 6.4
+const BASE_HEIGHT := 2.45
+## Physics layer of solid scenery that must not hide the car.
+const OCCLUDER_MASK := 1
+
+var target: CarController
+var _heading := Vector3.FORWARD
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	near = 0.3
+	far = 6000.0
+	fov = 66.0
+
+
+func follow(car: CarController) -> void:
+	target = car
+	snap()
+
+
+## Moves instantly behind the car (after spawning or resetting).
+func snap() -> void:
+	if target == null:
+		return
+	_heading = _flat(-target.global_transform.basis.z)
+	_place(target.global_transform.origin)
+
+
+func _process(delta: float) -> void:
+	if target == null:
+		return
+	var car := target.get_global_transform_interpolated()
+	var wanted := _flat(-car.basis.z)
+	var angle := _heading.signed_angle_to(wanted, Vector3.UP)
+	_heading = _heading.rotated(Vector3.UP, angle * (1.0 - exp(-6.0 * delta))).normalized()
+	var rush := clampf(absf(target.speed) / 75.0, 0.0, 1.0)
+	fov = lerpf(fov, 66.0 + 18.0 * rush, 1.0 - exp(-3.0 * delta))
+	_place(car.origin)
+
+
+func _place(origin: Vector3) -> void:
+	var scale_factor := Settings.camera_distance
+	var focus := origin + Vector3.UP * 1.15
+	var wanted := origin - _heading * BASE_DISTANCE * scale_factor + Vector3.UP * BASE_HEIGHT * scale_factor
+	if is_inside_tree():
+		var query := PhysicsRayQueryParameters3D.create(focus, wanted, OCCLUDER_MASK)
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			wanted = hit.position + hit.normal * 0.35
+	global_position = wanted
+	look_at(focus + _heading * 3.5, Vector3.UP)
+
+
+static func _flat(direction: Vector3) -> Vector3:
+	direction.y = 0.0
+	return direction.normalized() if direction.length() > 0.001 else Vector3.FORWARD
