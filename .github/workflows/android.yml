@@ -1,0 +1,142 @@
+name: Test and build Android APK
+
+on:
+  push:
+    branches: [main, "phase-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GODOT_VERSION: "4.7.2"
+      GODOT_DIR: /home/runner/godot-cache
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.GODOT_DIR }}/*.*
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot
+        run: ci/setup_godot.sh
+
+      - name: Import project
+        run: |
+          echo "GODOT=$GODOT_DIR/godot" >> "$GITHUB_ENV"
+          mkdir -p build && touch build/.gdignore
+          # The first pass of a fresh clone imports the font that the project settings
+          # already refer to, so only the second pass is checked for errors.
+          "$GODOT_DIR/godot" --headless --path . --import > build/first_import.txt 2>&1 || true
+          ci/run_godot.sh import "$GODOT_DIR/godot" --headless --path . --import
+
+      - name: Logic tests
+        run: ci/run_godot.sh logic "$GODOT" --headless --path . --script res://tests/run_tests.gd
+
+      - name: Scene and touch tests
+        timeout-minutes: 10
+        run: ci/run_godot.sh scene "$GODOT" --headless --fixed-fps 60 --path . --script res://tests/scene_test.gd
+
+      - name: Render screenshots
+        timeout-minutes: 12
+        run: |
+          command -v xvfb-run >/dev/null || (sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri)
+          ci/run_godot.sh capture xvfb-run -a -s "-screen 0 1600x720x24" "$GODOT" --path . \
+            --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 60 --resolution 1560x720 \
+            --script res://tests/capture.gd
+
+      - name: Prepare Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;35.0.1" "platforms;android-35" >/dev/null
+          "$GODOT" --headless --editor --path . --quit >/dev/null 2>&1 || true
+          python3 ci/android_editor_settings.py
+
+      - name: Build APK
+        run: |
+          # A throwaway key for test builds. A permanent release key is needed before publishing.
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/test.keystore"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="daneshyar-test"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(openssl rand -hex 16)"
+          keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" \
+            -alias "$GODOT_ANDROID_KEYSTORE_RELEASE_USER" -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" \
+            -keypass "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" -dname "CN=DANESH-YAR Test"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/debug.keystore"
+          keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" -alias androiddebugkey -keyalg RSA \
+            -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+          ci/run_godot.sh export "$GODOT" --headless --path . --export-release Android build/daneshyar-0.2.0-test.apk
+
+      - name: Verify APK
+        run: ci/verify_apk.sh build/daneshyar-0.2.0-test.apk
+
+      # Starts the game on an Android 9 emulator. It uses an extra x86_64 build because
+      # the emulator cannot run the ARM libraries. It does not measure phone performance.
+      - name: Android 9 emulator smoke test
+        id: emulator
+        continue-on-error: true
+        timeout-minutes: 22
+        run: |
+          ci/run_godot.sh export_emulator "$GODOT" --headless --path . --export-debug Emulator build/emulator.apk
+          # ANGLE graphics. The older SwiftShader translator ("swiftshader_indirect") allows
+          # too few shader uniforms for Godot's Compatibility renderer.
+          ci/emulator_test.sh build/emulator.apk swangle_indirect
+          rm -f build/emulator.apk*
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daneshyar-build-${{ github.run_number }}
+          path: |
+            build/*.apk
+            build/*.txt
+            build/logs/
+            build/screenshots/
+            build/emulator/
+          if-no-files-found: warn
+
+      - name: Publish test release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v0.2.0-test.${{ github.run_number }}" build/daneshyar-0.2.0-test.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "DANESH-YAR 0.2.0 test build ${{ github.run_number }}" \
+            --notes "Offline test build of phase 2 from commit $GITHUB_SHA. Signed with a temporary test key: uninstall an older test build before installing this one."
+
+      # Short text results and screenshots are also kept on a separate branch.
+      - name: Save report branch
+        if: always()
+        run: |
+          [ -d build ] || exit 0
+          report="$RUNNER_TEMP/report"
+          mkdir -p "$report"
+          cp -r build/logs build/screenshots build/emulator build/*.txt "$report"/ 2>/dev/null || true
+          echo "commit=$GITHUB_SHA run=${{ github.run_number }} status=${{ job.status }} emulator=${{ steps.emulator.outcome }}" > "$report/run.txt"
+          cd "$report"
+          git init -q -b ci-reports
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Report for run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" ci-reports

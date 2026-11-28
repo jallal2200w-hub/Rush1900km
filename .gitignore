@@ -1,0 +1,29 @@
+# Godot
+.godot/
+.import/
+*.translation
+
+# Android build output and signing secrets
+android/
+build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+export_credentials.cfg
+
+# Secrets
+.env
+.env.*
+
+# Raw map downloads (large, reproducible)
+tools/osm/raw/
+*.osm.pbf
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
