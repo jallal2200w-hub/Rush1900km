@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Main menu
+  PASS  start button exists
+  PASS  start button is connected
+Driving scene with touch input
+  PASS  touch buttons are on screen and do not overlap
+  PASS  gas button accelerates
+  PASS  gauge shows the real speed
+  PASS  steering left works while holding gas
+  PASS  two fingers work together
+  PASS  sliding to the right button steers right
+  PASS  brake button stops the car
+  PASS  reverse gear drives backwards
+  PASS  pause button pauses
+  PASS  nothing moves while paused
+  PASS  tapping resume continues the game
+  PASS  Android back button pauses
+  PASS  restart resets the drive
+Long run through the real scene
+  PASS  all six stages appear in play
+  PASS  a lap completes in the real scene
+  PASS  best lap is saved on the device
+Scene tests: 18 passed, 0 failed

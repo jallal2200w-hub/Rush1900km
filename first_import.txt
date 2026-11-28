@@ -1,0 +1,73 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: No loader found for resource: res://assets/fonts/DejaVuSans.ttf (expected type: unknown)
+   at: _load (core/io/resource_loader.cpp:332)
+ERROR: Error loading custom project font 'res://assets/fonts/DejaVuSans.ttf'
+   at: initialize_theme (scene/theme/theme_db.cpp:84)
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (28 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   3% ] [90m[1mupdate_scripts_classes[22m | GameSettings[39m[0m
+[   6% ] [90m[1mupdate_scripts_classes[22m | PersianText[39m[0m
+[  10% ] [90m[1mupdate_scripts_classes[22m | AutoDriver[39m[0m
+[  13% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  17% ] [90m[1mupdate_scripts_classes[22m | DriveSession[39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | LapTracker[39m[0m
+[  24% ] [90m[1mupdate_scripts_classes[22m | Hud[39m[0m
+[  27% ] [90m[1mupdate_scripts_classes[22m | MenuButtonFactory[39m[0m
+[  31% ] [90m[1mupdate_scripts_classes[22m | PauseMenu[39m[0m
+[  34% ] [90m[1mupdate_scripts_classes[22m | SpeedGauge[39m[0m
+[  37% ] [90m[1mupdate_scripts_classes[22m | SpeedLines[39m[0m
+[  41% ] [90m[1mupdate_scripts_classes[22m | SpeedStages[39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | StageDialGauge[39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | TouchControls[39m[0m
+[  51% ] [90m[1mupdate_scripts_classes[22m | CarModel[39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | CarVisual[39m[0m
+[  58% ] [90m[1mupdate_scripts_classes[22m | ChaseCamera[39m[0m
+[  62% ] [90m[1mupdate_scripts_classes[22m | DriveInput[39m[0m
+[  65% ] [90m[1mupdate_scripts_classes[22m | MeshFactory[39m[0m
+[  68% ] [90m[1mupdate_scripts_classes[22m | ObstacleField[39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | ObstacleView[39m[0m
+[  75% ] [90m[1mupdate_scripts_classes[22m | StadiumTrack[39m[0m
+[  79% ] [90m[1mupdate_scripts_classes[22m | TrackBuilder[39m[0m
+[  82% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  86% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  89% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  93% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (3 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | DejaVuSans-Bold.ttf[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | DejaVuSans.ttf[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | icon.svg[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (3 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  25% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | DejaVuSans-Bold.ttf[39m[0m
+[  25% ] [90m[1mreimport[22m | DejaVuSans.ttf[39m[0m
+[  50% ] [90m[1mreimport[22m | icon.svg[39m[0m
+[  75% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (3 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+cannot connect to daemon at tcp:5037: Connection refused

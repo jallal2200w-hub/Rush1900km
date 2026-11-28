@@ -1,0 +1,66 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Speed stages
+  PASS  0.0 km/h is stage 1
+  PASS  164.9 km/h is stage 1
+  PASS  165.0 km/h is stage 2
+  PASS  199.9 km/h is stage 2
+  PASS  200.0 km/h is stage 3
+  PASS  250.0 km/h is stage 4
+  PASS  300.0 km/h is stage 5
+  PASS  399.9 km/h is stage 5
+  PASS  400.0 km/h is stage 6
+  PASS  1100.0 km/h is stage 6
+  PASS  dial starts at 0
+  PASS  dial ends at 1100
+  PASS  needle moves continuously upwards
+Car model
+  info  0-1100 km/h: 24.7 s, 4170 m
+  PASS  reaches 1100 km/h within 35 s
+  PASS  top speed fits on one straight
+  PASS  never exceeds 1100 km/h
+  PASS  gear change refused at speed
+  PASS  brake stops the car without reversing
+  PASS  reverse can be selected at rest
+  PASS  reverse is limited to 40 km/h
+  PASS  steering right turns clockwise
+  PASS  steering is mirrored in reverse
+  PASS  no turning while stopped
+  PASS  turning is limited at top speed
+Track
+  PASS  point_at and project agree
+  PASS  centre line is continuous
+  PASS  tangent points forward
+  PASS  distance to the first turn
+  PASS  turn detection
+Obstacles
+  PASS  hit detected between two ticks at top speed
+  PASS  an obstacle is hit once
+  PASS  long sweep does not tunnel
+  PASS  free lane stays free
+  PASS  default layout leaves both corridors open
+Laps
+  PASS  reversing over the line is not a lap
+  PASS  returning over the line is not a lap
+  PASS  two forward laps are counted
+  PASS  best lap is kept
+Driving session
+  PASS  walls keep the car on the road
+  PASS  a glancing wall hit does not trap the car
+  PASS  head-on wall hit stops the car
+  PASS  reverse frees the car from a wall
+  PASS  hitting a cone slows the car
+  PASS  steering assist follows the turn
+  PASS  brake warning before a turn
+  PASS  wrong-way detection
+Full lap with the computer driver
+  info  lap 83.6 s, top 1100 km/h, wall hits 0, obstacle hits 0
+  PASS  completes a lap
+  PASS  passes 1000 km/h during the lap
+  PASS  drives the lap cleanly
+Persian text and saved settings
+  PASS  Persian digits
+  PASS  lap time format
+  PASS  settings saved
+  PASS  settings restored
+Logic tests: 53 passed, 0 failed

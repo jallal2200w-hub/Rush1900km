@@ -1,0 +1,12 @@
+01_menu draw_calls=10 primitives=332
+02_start draw_calls=104 primitives=15546
+03_stage2 draw_calls=105 primitives=14996
+04_stage3 draw_calls=109 primitives=15108
+05_stage4 draw_calls=118 primitives=17252
+06_stage5 draw_calls=118 primitives=17720
+07_stage6 draw_calls=112 primitives=15104
+08_top_speed draw_calls=116 primitives=17742
+09_turn_warning draw_calls=120 primitives=18018
+10_in_turn draw_calls=110 primitives=12424
+11_obstacles draw_calls=123 primitives=17384
+12_pause draw_calls=121 primitives=15804

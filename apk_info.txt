@@ -1,0 +1,3 @@
+file=daneshyar-0.2.0-test.apk
+bytes=56144762
+sha256=c7d23d083c55f391056c041fed77288f8ecaba3ac3d48dde280c67cf5c1914b6
