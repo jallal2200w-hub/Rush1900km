@@ -4,8 +4,8 @@ config_version=5
 [application]
 
 config/name="Car Rush 1900km"
-config/description="3D driving game - Part 1 foundation"
-config/version="0.1.0"
+config/description="3D driving game on a straight Tehran expressway"
+config/version="0.2.0"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/quit_on_go_back=false

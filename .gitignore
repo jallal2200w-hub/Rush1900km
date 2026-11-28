@@ -7,3 +7,4 @@ build/
 *.jks
 android/
 .DS_Store
+__pycache__/

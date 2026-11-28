@@ -12,6 +12,9 @@ var quality: Quality = Quality.HIGH
 var steering_sensitivity: float = 1.0
 ## Multiplier for chase camera distance (0.8 .. 1.4).
 var camera_distance: float = 1.0
+## True: view from inside the car. False: camera behind the car.
+var cockpit_view: bool = true
+var sound_on: bool = true
 
 var save_path: String = SAVE_PATH
 
@@ -27,6 +30,8 @@ func load_settings() -> void:
 	quality = clampi(int(config.get_value("graphics", "quality", quality)), 0, 1) as Quality
 	steering_sensitivity = clampf(float(config.get_value("controls", "steering_sensitivity", steering_sensitivity)), 0.6, 1.4)
 	camera_distance = clampf(float(config.get_value("camera", "distance", camera_distance)), 0.8, 1.4)
+	cockpit_view = bool(config.get_value("camera", "cockpit", cockpit_view))
+	sound_on = bool(config.get_value("audio", "sound", sound_on))
 
 
 func save_settings() -> void:
@@ -34,6 +39,8 @@ func save_settings() -> void:
 	config.set_value("graphics", "quality", int(quality))
 	config.set_value("controls", "steering_sensitivity", steering_sensitivity)
 	config.set_value("camera", "distance", camera_distance)
+	config.set_value("camera", "cockpit", cockpit_view)
+	config.set_value("audio", "sound", sound_on)
 	var error := config.save(save_path)
 	if error != OK:
 		push_warning("Could not save settings: %s" % error_string(error))

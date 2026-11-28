@@ -2,7 +2,12 @@ class_name CarController
 extends CharacterBody3D
 ## Arcade driving model. The car drives towards its local -Z axis.
 
+## Emitted when the car passes the end of the straight road and continues from its start.
+signal wrapped
+
 const GRAVITY := 20.0
+## How far the car may reverse behind the start of a straight road.
+const BEHIND_START := 400.0
 
 @export var spec: CarSpec
 @export var appearance: CarAppearance
@@ -16,6 +21,9 @@ var steering := 0.0
 var braking := false
 ## Total distance driven in metres.
 var distance_driven := 0.0
+var throttle_input := 0.0
+## Length of a straight road towards -Z; 0 for any other map.
+var straight_length := 0.0
 
 var _last_acceleration := 0.0
 var _yaw_rate := 0.0
@@ -46,6 +54,7 @@ func _physics_process(delta: float) -> void:
 		brake = Input.get_action_strength("brake")
 		steer_input = Input.get_axis("steer_left", "steer_right")
 
+	throttle_input = throttle
 	var previous_speed := speed
 	_update_speed(throttle, brake, delta)
 	_update_steering(steer_input, delta)
@@ -58,6 +67,25 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_handle_walls(delta)
 	distance_driven += Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	if straight_length > 0.0:
+		_follow_straight_road(steer_input, delta)
+
+
+## Keeps the car controllable on the straight road and joins its end to its start.
+func _follow_straight_road(steer_input: float, delta: float) -> void:
+	if speed > 1.0 and absf(rotation.y) < 1.4:
+		if absf(steer_input) < 0.05:
+			rotation.y = move_toward(rotation.y, 0.0, minf(0.6, spec.max_lateral_acceleration / speed) * delta)
+		if speed > spec.max_side_speed:
+			var widest := maxf(0.035, spec.max_side_speed / speed)
+			rotation.y = clampf(rotation.y, -widest, widest)
+	if global_position.z < -straight_length:
+		global_position.z += straight_length
+		reset_physics_interpolation()
+		wrapped.emit()
+	elif global_position.z > BEHIND_START:
+		global_position.z = BEHIND_START
+		speed = 0.0
 
 
 func _update_speed(throttle: float, brake: float, delta: float) -> void:
@@ -73,14 +101,11 @@ func _update_speed(throttle: float, brake: float, delta: float) -> void:
 			braking = true
 			speed = minf(speed + spec.brake_deceleration * throttle * delta, 0.0)
 		else:
-			var ratio := clampf(speed / spec.engine_speed_limit, 0.0, 1.0)
-			speed += spec.engine_acceleration * (1.0 - ratio * ratio) * throttle * delta
-	var resistance := spec.air_drag * speed * speed
+			speed = minf(speed + spec.engine_acceleration(speed * 3.6) * throttle * delta,
+				spec.top_speed_kmh / 3.6)
 	if throttle == 0.0 and brake == 0.0:
-		resistance += spec.rolling_resistance + 0.6
-	else:
-		resistance += spec.rolling_resistance
-	speed = move_toward(speed, 0.0, resistance * delta)
+		var resistance := spec.rolling_resistance + 0.6 + spec.coast_drag * absf(speed)
+		speed = move_toward(speed, 0.0, resistance * delta)
 
 
 func _update_steering(steer_input: float, delta: float) -> void:

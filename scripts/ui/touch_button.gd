@@ -4,7 +4,7 @@ extends Control
 
 signal tapped
 
-enum Icon { LEFT, RIGHT, GAS, BRAKE, PAUSE, RESET }
+enum Icon { LEFT, RIGHT, GAS, BRAKE, PAUSE, RESET, VIEW }
 
 var icon: Icon
 ## Input action held while pressed; empty for tap buttons.
@@ -56,6 +56,12 @@ func _draw() -> void:
 		Icon.PAUSE:
 			for x: float in [-0.65, 0.2]:
 				draw_rect(Rect2(center + Vector2(s * x, -s * 0.75), Vector2(s * 0.45, s * 1.5)), white)
+		Icon.VIEW:
+			# A camera: switches between the inside and outside views.
+			draw_rect(Rect2(center + Vector2(-s * 0.95, -s * 0.45), Vector2(s * 1.35, s * 1.1)), white)
+			_polygon([Vector2(s * 0.45, s * 0.1), Vector2(s * 1.0, -s * 0.5), Vector2(s * 1.0, s * 0.7)], white)
+			draw_circle(center + Vector2(-s * 0.55, -s * 0.75), s * 0.28, white)
+			draw_circle(center + Vector2(s * 0.1, -s * 0.75), s * 0.28, white)
 		Icon.RESET:
 			draw_arc(center, s * 0.85, -PI * 0.25, PI * 1.45, 32, white, 6.0, true)
 			var tip := Vector2.from_angle(-PI * 0.25) * s * 0.85

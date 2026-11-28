@@ -6,6 +6,8 @@ var map_config_path := MapDataProvider.ACTIVE_MAP
 var provider: MapDataProvider
 var roads: Array[RoadPath] = []
 var sun: DirectionalLight3D
+## Set for a straight real-world map; null for other maps.
+var city: CityData
 ## Non-empty when the map could not be loaded.
 var load_error := ""
 
@@ -18,6 +20,8 @@ func _ready() -> void:
 	provider = MapDataProvider.create_from_config(map_config_path)
 	if provider:
 		roads = provider.load_roads()
+	if provider is OsmStraightProvider:
+		city = (provider as OsmStraightProvider).city
 	if roads.is_empty():
 		load_error = provider.last_error if provider else "Invalid map config"
 		push_error(load_error)
@@ -31,8 +35,17 @@ func _ready() -> void:
 	_add_ground(center, extent + 4000.0)
 	for road in roads:
 		add_child(RoadBuilder.build(road))
-	add_child(SceneryBuilder.build(roads))
-	add_child(EnvironmentBuilder.create_mountains(center, clampf(extent + 1700.0, 2400.0, 5000.0)))
+	if city:
+		# Road before the start and after the end, so continuing past the end looks seamless.
+		add_child(RoadBuilder.build(OsmStraightProvider.straight(-CityBuilder.MARGIN, 0.0)))
+		add_child(RoadBuilder.build(OsmStraightProvider.straight(city.length, city.length + CityBuilder.MARGIN)))
+		var builder := CityBuilder.new()
+		builder.name = "City"
+		add_child(builder)
+		builder.build(city, roads[0].width * 0.5)
+	else:
+		add_child(SceneryBuilder.build(roads))
+		add_child(EnvironmentBuilder.create_mountains(center, clampf(extent + 1700.0, 2400.0, 5000.0)))
 
 
 func spawn_transform() -> Transform3D:
@@ -104,6 +117,8 @@ func _add_ground(center: Vector3, half_size: float) -> void:
 	ground.position = Vector3(center.x, -0.06, center.z)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
+	if city:
+		ground.position.y = CityBuilder.GROUND - 0.03
 
 	var shape := CollisionShape3D.new()
 	shape.shape = WorldBoundaryShape3D.new()

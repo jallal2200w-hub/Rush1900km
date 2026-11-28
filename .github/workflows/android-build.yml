@@ -21,7 +21,7 @@ jobs:
   build:
     name: Test and export APK
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
 
@@ -100,10 +100,28 @@ jobs:
       - name: Import project and run tests
         run: tools/run_checks.sh ~/godot/godot
 
+      - name: Render screenshots
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          command -v xvfb-run > /dev/null && dpkg -s libgl1-mesa-dri > /dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null; }
+          mkdir -p build/shots
+          xvfb-run -a -s "-screen 0 1600x720x24" ~/godot/godot --path . --rendering-driver opengl3 \
+            --audio-driver Dummy --fixed-fps 60 --resolution 1560x720 res://tests/screenshots.tscn -- "$PWD/build/shots" 2>&1 | tee build/shots.log
+          if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error|^ERROR:" build/shots.log; then exit 1; fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: screenshots
+          path: build/shots
+          if-no-files-found: warn
+
       - name: Export APKs
         run: |
           set -euo pipefail
-          sed -i "s|^version/code=.*|version/code=${GITHUB_RUN_NUMBER}|" export_presets.cfg
+          sed -i "s|^version/code=.*|version/code=${GITHUB_RUN_NUMBER}|" export_presets.cfg  # all presets
           mkdir -p build
           for preset in "Android:build/CarRush1900km.apk" "Android Emulator Test:build/emulator-test.apk"; do
             name="${preset%%:*}"
@@ -126,10 +144,40 @@ jobs:
           grep -q "native-code:.*'armeabi-v7a'" build/badging.txt
           unzip -l "$apk" > build/contents.txt
           grep -q "assets/data/maps/active_map.json" build/contents.txt
-          grep -q "assets/data/maps/test_circuit.json" build/contents.txt
+          grep -q "assets/data/maps/tehran/hemmat.json" build/contents.txt
+          grep -q "assets/data/hadith.json" build/contents.txt
           if grep -q "assets/tests/" build/contents.txt; then echo "Tests leaked into the APK"; exit 1; fi
           sha256sum "$apk" | tee build/CarRush1900km.apk.sha256
           ls -lh "$apk"
+
+      - name: Export the signed release APK
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::notice::Release signing secrets are not set, so only the debug APK was built."
+            exit 0
+          fi
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          apk=build/CarRush1900km-release.apk
+          ~/godot/godot --headless --path . --export-release "Android Release" "$apk" 2>&1 | tee build/export-release.log
+          test -s "$apk"
+          if grep -E "SCRIPT ERROR|^ERROR:" build/export-release.log; then exit 1; fi
+          "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner" verify --print-certs "$apk"
+          sha256sum "$apk" | tee "$apk.sha256"
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: CarRush1900km-release
+          path: build/CarRush1900km-release.apk*
+          if-no-files-found: ignore
+          retention-days: 90
 
       - name: Upload APK
         uses: actions/upload-artifact@v6

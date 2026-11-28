@@ -7,18 +7,22 @@ signal closed
 var quality_button: Button
 var steering_slider: HSlider
 var camera_slider: HSlider
+var sound_button: Button
 
 
 func _ready() -> void:
 	var style := UiStyle.box(UiStyle.PANEL, Color(UiStyle.ACCENT, 0.55), 28)
-	style.set_content_margin_all(30)
+	style.set_content_margin_all(18)
 	add_theme_stylebox_override("panel", style)
-	var column := UiStyle.column()
+	var column := UiStyle.column(6)
 	add_child(column)
-	column.add_child(UiStyle.label("تنظیمات", 40, Color.WHITE, true))
+	column.add_child(UiStyle.label("تنظیمات", 32, Color.WHITE, true))
 	quality_button = UiStyle.button("")
 	quality_button.pressed.connect(_toggle_quality)
 	column.add_child(quality_button)
+	sound_button = UiStyle.button("")
+	sound_button.pressed.connect(_toggle_sound)
+	column.add_child(sound_button)
 	column.add_child(UiStyle.label("حساسیت فرمان", 24))
 	steering_slider = _slider(0.6, 1.4, Settings.steering_sensitivity)
 	steering_slider.value_changed.connect(func(value: float) -> void: Settings.steering_sensitivity = value)
@@ -31,6 +35,7 @@ func _ready() -> void:
 	back.pressed.connect(close)
 	column.add_child(back)
 	_update_quality_text()
+	_update_sound_text()
 
 
 func close() -> void:
@@ -46,6 +51,16 @@ func _toggle_quality() -> void:
 
 func _update_quality_text() -> void:
 	quality_button.text = "کیفیت گرافیک: %s" % ("بالا" if Settings.quality == Settings.Quality.HIGH else "روان")
+
+
+func _toggle_sound() -> void:
+	Settings.sound_on = not Settings.sound_on
+	_update_sound_text()
+	Settings.changed.emit()
+
+
+func _update_sound_text() -> void:
+	sound_button.text = "صدا: %s" % ("روشن" if Settings.sound_on else "خاموش")
 
 
 func _slider(minimum: float, maximum: float, value: float) -> HSlider:

@@ -12,13 +12,16 @@ func _ready() -> void:
 	Settings.quality = Settings.Quality.HIGH
 	Settings.steering_sensitivity = 1.0
 	Settings.camera_distance = 1.0
+	Settings.cockpit_view = false
+	Settings.sound_on = true
 	await _test_maps()
 	await _test_menu()
 	await _test_driving()
 	await _test_touch()
 	await _test_pause()
 	await _test_walls_and_reset()
-	await _test_lap()
+	await _test_top_speed()
+	await _test_features()
 	await _test_return_to_menu()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.save_path))
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -52,10 +55,26 @@ func _test_maps() -> void:
 	print("maps")
 	var provider := MapDataProvider.create_from_config()
 	var roads := provider.load_roads()
-	check(roads.size() == 1 and roads[0].closed, "active map loads the closed test circuit")
-	check(roads[0].length() > 2500.0, "circuit is %.0f m long" % roads[0].length())
+	check(provider is OsmStraightProvider and roads.size() == 1 and not roads[0].closed, "active map is the straight Hemmat road")
+	check(roads[0].length() > 8000.0, "road is %.0f m long" % roads[0].length())
+	var straight := true
+	for point in roads[0].points:
+		straight = straight and is_zero_approx(point.x)
+	check(straight, "the road is perfectly straight")
+	var city: CityData = (provider as OsmStraightProvider).city
+	print("    buildings %d, trees %d, parks %d, footbridges %d, Milad s=%.0f x=%.0f" % [city.buildings.size(),
+		city.trees.size(), city.green.size(), city.bridges.size(), city.milad.x, city.milad.y])
+	check(city.buildings.size() > 100, "mapped buildings are loaded")
+	check(city.bridges.size() > 0, "mapped pedestrian bridges are loaded")
+	check(absf(city.milad.y) > 200.0 and absf(city.milad.y) < 3000.0, "Milad Tower stands beside the road")
 	var spawn := MapDataProvider.spawn_transform(roads[0])
 	check(roads[0].closest(spawn.origin).distance < roads[0].width * 0.5, "spawn point is on the road")
+	var hadiths := Hadith.all()
+	var sourced := hadiths.size() >= 5
+	for item: Dictionary in hadiths:
+		sourced = sourced and not str(item.get("ar", "")).is_empty() and not str(item.get("fa", "")).is_empty() \
+			and not str(item.get("source", "")).is_empty()
+	check(sourced, "every hadith has text, translation and source")
 	var north := GeoProjection.to_local(GeoProjection.TEHRAN_LAT + 0.01, GeoProjection.TEHRAN_LON)
 	check(absf(north.z + 1113.2) < 1.0 and absf(north.x) < 0.01, "projection: 0.01 deg north is about 1113 m")
 	var geo := MapDataProvider.create_from_config("res://tests/fixtures/geojson_map.json")
@@ -164,7 +183,7 @@ func _test_touch() -> void:
 	print("touch controls")
 	var controls: TouchControls = _game.controls
 	var screen := get_viewport().get_visible_rect()
-	for button: TouchButton in [controls.left, controls.right, controls.gas, controls.brake, controls.pause_button, controls.reset_button]:
+	for button: TouchButton in [controls.left, controls.right, controls.gas, controls.brake, controls.pause_button, controls.reset_button, controls.view_button]:
 		check(screen.encloses(Rect2(button.global_position, button.size)), "button %d is on screen" % button.icon)
 	_game.car.teleport(_game.world.spawn_transform())
 	_touch(0, _center(controls.gas), true)
@@ -260,39 +279,95 @@ func _test_walls_and_reset() -> void:
 	check(car.distance_driven - travelled > 500.0, "car keeps moving along barriers (%.0f m)" % (car.distance_driven - travelled))
 
 
-## An autopilot using only the four actions completes one lap.
-func _test_lap() -> void:
-	print("lap")
+## Full throttle with no steering reaches 1900 km/h and continues past the end of the road.
+func _test_top_speed() -> void:
+	print("top speed")
 	var car: CarController = _game.car
 	var road: RoadPath = _game.world.roads[0]
 	car.teleport(_game.world.spawn_transform())
-	var index := 0
-	var passed := 0
+	var wraps := [0]
+	var count := func() -> void: wraps[0] += 1
+	car.wrapped.connect(count)
+	Input.action_press("accelerate")
+	var top := 0.0
 	var frames := 0
 	var worst := 0.0
-	while passed < road.points.size() and frames < 60 * 240:
-		var best := index
-		for offset in 12:
-			var candidate := (index + offset) % road.points.size()
-			if car.global_position.distance_to(road.points[candidate]) < car.global_position.distance_to(road.points[best]):
-				best = candidate
-		passed += posmod(best - index, road.points.size())
-		index = best
-		var look := road.points[(index + 4) % road.points.size()]
-		var angle := car.forward_direction().signed_angle_to((look - car.global_position).normalized(), Vector3.UP)
-		_release_inputs()
-		if angle < -0.04:
-			Input.action_press("steer_right", clampf(-angle * 4.0, 0.3, 1.0))
-		elif angle > 0.04:
-			Input.action_press("steer_left", clampf(angle * 4.0, 0.3, 1.0))
-		if car.speed_kmh() < 110.0:
-			Input.action_press("accelerate")
-		worst = maxf(worst, road.closest(car.global_position).distance)
+	var seconds_to_top := -1.0
+	var fastest_tick := 0.0
+	var previous := car.global_position
+	while wraps[0] == 0 and frames < 60 * 120:
 		await _frames(1)
 		frames += 1
+		top = maxf(top, car.speed_kmh())
+		if seconds_to_top < 0.0 and car.speed_kmh() >= 1899.0:
+			seconds_to_top = frames / 60.0
+		if wraps[0] == 0:
+			fastest_tick = maxf(fastest_tick, car.global_position.distance_to(previous))
+		previous = car.global_position
+		worst = maxf(worst, absf(car.global_position.x))
+	check(seconds_to_top > 0.0 and seconds_to_top < 35.0, "1900 km/h after %.1f s (top %.0f)" % [seconds_to_top, top])
+	check(top <= 1900.5, "never faster than 1900 km/h")
+	check(fastest_tick > 8.6 and fastest_tick < 9.0, "really covers %.0f m each second" % (fastest_tick * 60.0))
+	check(Speedometer.MAX_KMH == 1900.0 and absf(_game.hud.speedometer.kmh - car.speed_kmh()) < 20.0, "gauge goes to 1900 and shows the speed")
+	check(wraps[0] == 1 and car.global_position.z > -1000.0, "the end of the road continues from the start")
+	check(worst < road.width * 0.5, "stays on the road (max %.2f m)" % worst)
+	car.wrapped.disconnect(count)
+	# Steering at top speed stays controllable.
+	var lane := car.global_position.x
+	Input.action_press("steer_right")
+	await _seconds(0.4)
+	Input.action_release("steer_right")
+	check(car.global_position.x > lane + 1.0 and car.global_position.x < road.width * 0.5 + 1.0, "can change lane at top speed")
+	Input.action_release("accelerate")
+	Input.action_press("brake")
+	frames = 0
+	while car.speed > 0.0 and frames < 900:
+		await _frames(1)
+		frames += 1
+	check(frames < 480, "brakes from top speed in %.1f s" % (frames / 60.0))
 	_release_inputs()
-	check(passed >= road.points.size(), "autopilot completes a lap in %.0f s" % (frames / 60.0))
-	check(worst < road.width * 0.5, "lap stays on the asphalt (max %.2f m)" % worst)
+
+
+func _test_features() -> void:
+	print("inside view, sound, skid marks, hadith")
+	var car: CarController = _game.car
+	car.teleport(_game.world.spawn_transform())
+	_game.skid_marks.clear()
+	_touch(0, _center(_game.controls.view_button), true)
+	_touch(0, _center(_game.controls.view_button), false)
+	await _frames(5)
+	check(Settings.cockpit_view and _game.camera.cockpit and _game.hud.cockpit.visible, "view button goes inside the car")
+	check(not car.visual.visible, "outside body is hidden from the driver's seat")
+	check(_game.camera.global_position.distance_to(car.global_position) < 2.5, "camera sits in the car")
+	var gauge: Rect2 = _game.hud.speedometer.get_global_rect()
+	var clear := true
+	for button: TouchButton in [_game.controls.left, _game.controls.right, _game.controls.gas, _game.controls.brake]:
+		var nearest := button.global_position + button.size * 0.5
+		var gap := nearest.distance_to(nearest.clamp(gauge.position, gauge.end))
+		clear = clear and gap > button.radius * 0.8
+	check(clear, "dashboard gauge is clear of the driving buttons")
+	Input.action_press("accelerate")
+	await _seconds(4.0)
+	check(_game.audio.engine_low.playing and _game.audio.engine_low.volume_db > -30.0, "engine sound plays")
+	check(_game.audio.engine_high.pitch_scale > 0.6, "engine pitch follows the speed")
+	check(_game.skid_marks.count == 0, "no skid marks while accelerating")
+	Input.action_release("accelerate")
+	Input.action_press("brake")
+	await _seconds(0.6)
+	check(_game.skid_marks.count > 10, "braking leaves %d skid marks" % _game.skid_marks.count)
+	check(_game.audio.brake_player.volume_db > -30.0, "brake sound plays")
+	_release_inputs()
+	await _seconds(0.3)
+	check(_game.audio.brake_player.volume_db < -50.0, "brake sound stops")
+	if _game.world.city.bridges.size() > 0:
+		var s: float = _game.world.city.bridges[0]
+		car.teleport(Transform3D(Basis.IDENTITY, Vector3(7.5, 0.05, -(s - 120.0))))
+		await _frames(5)
+		check(_game.hud.hadith_panel.visible, "the hadith of the next bridge is shown")
+	Settings.cockpit_view = false
+	Settings.changed.emit()
+	await _frames(3)
+	check(car.visual.visible and not _game.hud.cockpit.visible, "back to the outside view")
 
 
 func _test_return_to_menu() -> void:

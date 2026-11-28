@@ -8,13 +8,21 @@ const BASE_HEIGHT := 2.45
 const OCCLUDER_MASK := 1
 
 var target: CarController
+## True for the view from the driver's seat.
+var cockpit := false:
+	set(value):
+		cockpit = value
+		near = 0.5 if value else 1.0
+		if target:
+			target.visual.visible = not value
+			snap()
 var _heading := Vector3.FORWARD
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	near = 0.3
-	far = 6000.0
+	near = 1.0  # a larger near plane keeps distant surfaces from flickering
+	far = 22000.0  # Milad Tower and the mountains are kilometres away
 	fov = 66.0
 
 
@@ -39,11 +47,20 @@ func _process(delta: float) -> void:
 	var angle := _heading.signed_angle_to(wanted, Vector3.UP)
 	_heading = _heading.rotated(Vector3.UP, angle * (1.0 - exp(-6.0 * delta))).normalized()
 	var rush := clampf(absf(target.speed) / 75.0, 0.0, 1.0)
-	fov = lerpf(fov, 66.0 + 18.0 * rush, 1.0 - exp(-3.0 * delta))
+	var blur := clampf((absf(target.speed) - 75.0) / 450.0, 0.0, 1.0)
+	fov = lerpf(fov, 66.0 + 14.0 * rush + 14.0 * blur, 1.0 - exp(-3.0 * delta))
 	_place(car.origin)
 
 
 func _place(origin: Vector3) -> void:
+	# The body trembles at very high speed.
+	var tremble := clampf((absf(target.speed) - 250.0) / 280.0, 0.0, 1.0) * 0.012
+	var jolt := Vector3(randf_range(-tremble, tremble), randf_range(-tremble, tremble), 0.0)
+	if cockpit:
+		var eye := origin + Vector3.UP * 1.38 + _heading * 0.25 + jolt
+		global_position = eye
+		look_at(eye + _heading * 30.0 + Vector3.DOWN * 1.1, Vector3.UP)
+		return
 	var scale_factor := Settings.camera_distance
 	var focus := origin + Vector3.UP * 1.15
 	var wanted := origin - _heading * BASE_DISTANCE * scale_factor + Vector3.UP * BASE_HEIGHT * scale_factor
@@ -52,7 +69,7 @@ func _place(origin: Vector3) -> void:
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
 		if not hit.is_empty():
 			wanted = hit.position + hit.normal * 0.35
-	global_position = wanted
+	global_position = wanted + jolt
 	look_at(focus + _heading * 3.5, Vector3.UP)
 
 

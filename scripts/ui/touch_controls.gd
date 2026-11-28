@@ -5,6 +5,7 @@ extends Control
 
 signal pause_requested
 signal reset_requested
+signal view_requested
 
 const MOUSE_POINTER := -100
 
@@ -14,6 +15,7 @@ var gas: TouchButton
 var brake: TouchButton
 var pause_button: TouchButton
 var reset_button: TouchButton
+var view_button: TouchButton
 
 var _buttons: Array[TouchButton] = []
 ## pointer id -> TouchButton currently under that finger.
@@ -30,6 +32,8 @@ func _ready() -> void:
 	brake = _add(TouchButton.Icon.BRAKE, "brake", 82.0, Color(1.0, 0.25, 0.22))
 	pause_button = _add(TouchButton.Icon.PAUSE, "", 40.0, UiStyle.WARM)
 	reset_button = _add(TouchButton.Icon.RESET, "", 40.0, UiStyle.WARM)
+	view_button = _add(TouchButton.Icon.VIEW, "", 40.0, UiStyle.WARM)
+	view_button.tapped.connect(view_requested.emit)
 	pause_button.tapped.connect(pause_requested.emit)
 	reset_button.tapped.connect(reset_requested.emit)
 	resized.connect(layout)
@@ -46,6 +50,7 @@ func layout() -> void:
 	brake.set_center(Vector2(far - 350.0, low - 108.0))
 	pause_button.set_center(Vector2(far - 66.0, margin.y + 62.0))
 	reset_button.set_center(Vector2(far - 172.0, margin.y + 62.0))
+	view_button.set_center(Vector2(far - 278.0, margin.y + 62.0))
 
 
 func release_all() -> void:

@@ -10,6 +10,8 @@ var camera: ChaseCamera
 var hud: Hud
 var controls: TouchControls
 var pause_menu: PauseMenu
+var audio: CarAudio
+var skid_marks: SkidMarks
 var _moved := false
 
 
@@ -30,6 +32,16 @@ func _ready() -> void:
 	level.add_child(camera)
 	camera.follow(car)
 	camera.make_current()
+	skid_marks = SkidMarks.new()
+	skid_marks.car = car
+	level.add_child(skid_marks)
+	audio = CarAudio.new()
+	level.add_child(audio)
+	if world.city:
+		car.straight_length = world.city.length
+		car.wrapped.connect(func() -> void:
+			skid_marks.clear()
+			camera.snap())
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -45,9 +57,12 @@ func _ready() -> void:
 	pause_menu = PauseMenu.new()
 	layer.add_child(pause_menu)
 	pause_menu.hide()
+	if world.city:
+		hud.bridges = world.city.bridges
 
 	controls.pause_requested.connect(set_paused.bind(true))
 	controls.reset_requested.connect(reset_car)
+	controls.view_requested.connect(toggle_view)
 	pause_menu.resume_requested.connect(set_paused.bind(false))
 	pause_menu.reset_requested.connect(func() -> void:
 		reset_car()
@@ -84,7 +99,14 @@ func set_paused(value: bool) -> void:
 
 func reset_car() -> void:
 	car.teleport(world.recovery_transform(car.global_transform))
+	skid_marks.lift()
 	camera.snap()
+
+
+## Switches between the driver's seat and the camera behind the car.
+func toggle_view() -> void:
+	Settings.cockpit_view = not Settings.cockpit_view
+	Settings.save_settings()
 
 
 func go_to_menu() -> void:
@@ -93,10 +115,11 @@ func go_to_menu() -> void:
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
-	hud.update_from(car)
+	hud.update_from(car, delta)
+	audio.update(car, delta)
 	# Logged once; the Android smoke test uses it to prove touch driving works.
 	if not _moved and car.speed_kmh() > 20.0:
 		_moved = true
@@ -110,6 +133,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_back()
 	elif event.is_action_pressed("reset_car") and not get_tree().paused:
 		reset_car()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_C:
+		toggle_view()
 
 
 func _notification(what: int) -> void:
@@ -131,4 +156,6 @@ func _back() -> void:
 
 func _apply_settings() -> void:
 	Settings.apply_graphics(get_viewport(), world.sun)
+	camera.cockpit = Settings.cockpit_view
+	hud.set_cockpit(Settings.cockpit_view)
 	camera.snap()

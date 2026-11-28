@@ -28,7 +28,7 @@ func _ready() -> void:
 	car.teleport(world.spawn_transform())
 	camera = Camera3D.new()
 	camera.fov = 50.0
-	camera.far = 6000.0
+	camera.far = 22000.0
 	add_child(camera)
 	camera.make_current()
 	_build_ui()
@@ -64,7 +64,7 @@ func _build_ui() -> void:
 	_main_panel.add_child(column)
 	column.add_child(UiStyle.label("CAR RUSH", 58, Color.WHITE, true))
 	column.add_child(UiStyle.label("۱۹۰۰ کیلومتر", 44, UiStyle.WARM, true))
-	column.add_child(UiStyle.label("سفر جاده‌ای • پارت ۱", 22, Color(0.68, 0.84, 1.0)))
+	column.add_child(UiStyle.label("بزرگراه همت، تهران • تا ۱۹۰۰ کیلومتر بر ساعت", 22, Color(0.68, 0.84, 1.0)))
 	start_button = UiStyle.button("شروع رانندگی", true)
 	start_button.pressed.connect(start_game)
 	column.add_child(start_button)

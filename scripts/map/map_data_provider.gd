@@ -41,6 +41,8 @@ static func create_from_config(config_path: String = ACTIVE_MAP) -> MapDataProvi
 				str(config.get("file", "")),
 				float(config.get("origin_lat", GeoProjection.TEHRAN_LAT)),
 				float(config.get("origin_lon", GeoProjection.TEHRAN_LON)))
+		"osm_straight":
+			provider = OsmStraightProvider.new(str(config.get("file", "")))
 		_:
 			push_error("Unknown map provider in %s" % config_path)
 			return null
