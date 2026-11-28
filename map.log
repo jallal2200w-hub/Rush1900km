@@ -1,0 +1,30 @@
+  ok https://overpass-api.de/api/interpreter: 1376 elements in 38 s
+  direction 51.27->51.425: 12763 m, 97% on Hemmat
+  direction 51.425->51.27: 12343 m, 98% on Hemmat
+road: 12343 m
+piece 1/8
+  ok https://overpass-api.de/api/interpreter: 410 elements in 31 s
+piece 2/8
+  failed https://overpass-api.de/api/interpreter: HTTP Error 502: Bad Gateway
+  failed https://overpass.kumi.systems/api/interpreter: The read operation timed out
+  failed https://overpass.private.coffee/api/interpreter: The read operation timed out
+  ok https://maps.mail.ru/osm/tools/overpass/api/interpreter: 263 elements in 11 s
+piece 3/8
+  ok https://maps.mail.ru/osm/tools/overpass/api/interpreter: 253 elements in 7 s
+piece 4/8
+  failed https://maps.mail.ru/osm/tools/overpass/api/interpreter: HTTP Error 504: Gateway Time-out
+  ok https://overpass-api.de/api/interpreter: 149 elements in 40 s
+piece 5/8
+  failed https://overpass-api.de/api/interpreter: HTTP Error 502: Bad Gateway
+  ok https://maps.mail.ru/osm/tools/overpass/api/interpreter: 160 elements in 9 s
+piece 6/8
+  ok https://maps.mail.ru/osm/tools/overpass/api/interpreter: 127 elements in 9 s
+piece 7/8
+  ok https://maps.mail.ru/osm/tools/overpass/api/interpreter: 97 elements in 9 s
+piece 8/8
+  failed https://maps.mail.ru/osm/tools/overpass/api/interpreter: HTTP Error 504: Gateway Time-out
+  failed https://overpass-api.de/api/interpreter: HTTP Error 502: Bad Gateway
+  failed https://overpass.kumi.systems/api/interpreter: The read operation timed out
+  failed https://overpass.private.coffee/api/interpreter: The read operation timed out
+  ok https://maps.mail.ru/osm/tools/overpass/api/interpreter: 47 elements in 9 s
+buildings 444 (real height 66, on road 3), trees 491, green 239, footbridges 14, milad {'s': 4179.8, 'x': -535.6}, bytes 146703
