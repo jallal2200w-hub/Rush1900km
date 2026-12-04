@@ -11,6 +11,7 @@ var moon: DirectionalLight3D
 var elapsed := 0.0
 var sky_material: ProceduralSkyMaterial
 var _street_lights: Array[OmniLight3D] = []
+var _vehicle_headlights: Array[SpotLight3D] = []
 
 
 func setup(world_environment: WorldEnvironment, sun_light: DirectionalLight3D) -> void:
@@ -46,10 +47,17 @@ func _apply_cycle() -> void:
 		for node in get_tree().get_nodes_in_group("street_lights"):
 			if node is OmniLight3D:
 				_street_lights.append(node as OmniLight3D)
+	if _vehicle_headlights.is_empty():
+		for node in get_tree().get_nodes_in_group("vehicle_headlights"):
+			if node is SpotLight3D:
+				_vehicle_headlights.append(node as SpotLight3D)
 	var night_factor := 1.0 - smoothstep(0.08, 0.42, daylight)
 	for street_light in _street_lights:
 		if is_instance_valid(street_light):
 			street_light.light_energy = 1.35 * night_factor
+	for headlight in _vehicle_headlights:
+		if is_instance_valid(headlight):
+			headlight.light_energy = 2.8 * night_factor
 	var dawn := 1.0 - smoothstep(0.20, 0.34, absf(phase - 0.25))
 	var dusk := 1.0 - smoothstep(0.20, 0.34, absf(phase - 0.75))
 	var horizon := Color(0.035, 0.055, 0.13).lerp(Color(0.98, 0.48, 0.28), maxf(dawn, dusk) * 0.8)
