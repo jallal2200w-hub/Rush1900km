@@ -17,6 +17,7 @@ var _hadith_left := 0.0
 var _hadith_bridge := -1
 var _distance: Label
 var _credit: Label
+var _police_alert: Label
 var _info: PanelContainer
 var _shown_distance := -1
 
@@ -39,6 +40,13 @@ func _ready() -> void:
 	_credit.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_credit.add_theme_constant_override("outline_size", 4)
 	add_child(_credit)
+	_police_alert = UiStyle.label("", 24, Color(1.0, 0.22, 0.18), true)
+	_police_alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_police_alert.custom_minimum_size = Vector2(620.0, 42.0)
+	_police_alert.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	_police_alert.add_theme_constant_override("outline_size", 6)
+	_police_alert.hide()
+	add_child(_police_alert)
 	hadith_panel = PanelContainer.new()
 	var style := UiStyle.box(Color(0.01, 0.12, 0.11, 0.86), Color(0.85, 0.67, 0.28), 16)
 	style.set_content_margin_all(8)
@@ -72,6 +80,7 @@ func layout() -> void:
 		speedometer.position = Vector2(x, margin.y + 2.0)
 		hadith_panel.position = Vector2((size.x - 540.0) * 0.5, margin.y + speedometer.size.y + 12.0)
 	_credit.position = Vector2(margin.x + 24.0, margin.y + 94.0)
+	_police_alert.position = Vector2((size.x - _police_alert.custom_minimum_size.x) * 0.5, margin.y + 112.0)
 
 
 func set_cockpit(value: bool) -> void:
@@ -81,6 +90,11 @@ func set_cockpit(value: bool) -> void:
 
 func show_credit(text: String) -> void:
 	_credit.text = text
+
+
+func show_police_alert(text: String, visible: bool = true) -> void:
+	_police_alert.text = text
+	_police_alert.visible = visible
 
 
 func show_distance(metres: float) -> void:
