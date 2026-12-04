@@ -2,7 +2,7 @@ class_name World
 extends Node3D
 ## The driving world: environment, ground, roads from the active map and scenery.
 
-var map_config_path := MapDataProvider.ACTIVE_MAP
+var map_config_path: String = Settings.selected_map_config
 var provider: MapDataProvider
 var roads: Array[RoadPath] = []
 var sun: DirectionalLight3D
