@@ -14,10 +14,15 @@ waitlog CR_READY
 sleep 5
 read -r x y < <(adb logcat -d -s CarRush:I | grep -o 'CR_READY [0-9]* [0-9]*' | tail -1 | awk '{print $2, $3}')
 adb exec-out screencap -p > build/emulator/1_menu.png
+read -r cx cy < <(adb logcat -d -s CarRush:I | grep -o 'cam [0-9]* [0-9]*' | tail -1 | awk '{print $2, $3}')
 adb shell input tap "$x" "$y"
 waitlog CR_DRIVE
 sleep 3
 adb exec-out screencap -p > build/emulator/2_drive.png
+adb shell input tap "$cx" "$cy"
+waitlog 'CR_CAM in'
+sleep 3
+adb exec-out screencap -p > build/emulator/3_cockpit.png
 adb shell pidof "$pkg"
 if adb logcat -d -s CarRush:I | grep -E "CR_ERROR|Uncaught"; then echo "::error::JavaScript error"; exit 1; fi
-echo "::notice::Smoke test passed: app started, first frame drawn, start tapped, driving state reached."
+echo "::notice::Smoke test passed: app started, first frame drawn, start tapped, driving state reached, inside camera switched on."
