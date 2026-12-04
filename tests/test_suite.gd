@@ -23,6 +23,7 @@ func _ready() -> void:
 	await _test_walls_and_reset()
 	await _test_top_speed()
 	await _test_features()
+	_test_police_pursuit()
 	await _test_return_to_menu()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.save_path))
 	print("\n%d checks, %d failed" % [_checks, _failures])
@@ -389,6 +390,23 @@ func _test_features() -> void:
 	await _frames(3)
 	check(car.visual.visible and not _game.hud.cockpit.visible, "back to the outside view")
 
+
+func _test_police_pursuit() -> void:
+	print("police pursuit")
+	var pursuit: PolicePursuit = _game.police
+	pursuit.active = false
+	pursuit._fast_seconds = 0.0
+	pursuit._stop_seconds = 0.0
+	pursuit._clear_message_seconds = 0.0
+	_game.car.speed = PolicePursuit.TRIGGER_SPEED_KMH / 3.6
+	pursuit.update_from_player(1.0)
+	pursuit.update_from_player(1.0)
+	pursuit.update_from_player(1.0)
+	check(pursuit.active, "high speed starts a police pursuit and warning")
+	_game.car.speed = 0.0
+	pursuit.update_from_player(1.0)
+	pursuit.update_from_player(1.0)
+	check(not pursuit.active, "stopping ends the police pursuit")
 
 func _test_return_to_menu() -> void:
 	print("return")
