@@ -2,12 +2,14 @@ extends Node
 ## Start menu with the player's car shown on the road behind it.
 
 const GAME_SCENE := "res://scenes/game.tscn"
+const GARAGE_SCENE := "res://scenes/garage.tscn"
 const CAR_SCENE := preload("res://scenes/car.tscn")
 
 var world: World
 var car: CarController
 var camera: Camera3D
 var start_button: Button
+var garage_button: Button
 var settings_button: Button
 var quit_button: Button
 var settings_panel: SettingsPanel
@@ -24,6 +26,8 @@ func _ready() -> void:
 	add_child(world)
 	car = CAR_SCENE.instantiate()
 	car.player_controlled = false
+	car.appearance = car.appearance.duplicate(true)
+	car.appearance.paint_color = Settings.car_paint_color
 	add_child(car)
 	car.teleport(world.spawn_transform())
 	camera = Camera3D.new()
@@ -68,6 +72,9 @@ func _build_ui() -> void:
 	start_button = UiStyle.button("شروع رانندگی", true)
 	start_button.pressed.connect(start_game)
 	column.add_child(start_button)
+	garage_button = UiStyle.button("گاراژ و انتخاب رنگ")
+	garage_button.pressed.connect(open_garage)
+	column.add_child(garage_button)
 	settings_button = UiStyle.button("تنظیمات")
 	settings_button.pressed.connect(_show_settings.bind(true))
 	column.add_child(settings_button)
@@ -114,10 +121,13 @@ func start_game() -> void:
 		return
 	_starting = true
 	_loading.show()
-	# Let the loading text reach the screen before the blocking scene change.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+func open_garage() -> void:
+	get_tree().change_scene_to_file(GARAGE_SCENE)
 
 
 func _show_settings(value: bool) -> void:
