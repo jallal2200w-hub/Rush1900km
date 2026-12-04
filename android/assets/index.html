@@ -305,6 +305,8 @@ for(let i=0;i<420;i++){const s=Math.random()<.5?-1:1,r=Math.random();const mesh=
 let S='menu',v=0,vis=0,x=1.8,vx=0,dist=0,hp=100,nitro=100,best=0,scroll=0,time=0,startT=0,inv=0,shake=0,spinW=0,slow=0,crashT=0,hit1900=false,bannerT=0,nextRow=0,lean=0;
 let cars=[],debris=[],parts=[],body={y:0,z:0,ry:0,rx:0,rz:0,vx:0,vy:0,vz:0,wy:0,wx:0,wz:0},crashSpeed=0;
 const keys={};
+/* quality drops by itself on slow devices: 0 full, 1 lower resolution and no grass, 2 lowest */
+let Q=0,qT=0,qN=0,startWall=0;
 const F={eng:true,light:false,wipe:false,hand:false,rev:false,l:false,r:false,haz:false,fan:false,pause:false};
 let axis=0,wheelHeld=false,driveT=0,flash=0,wipeT=0,blinkOn=false,wasBlink=false,fan=null;
 let jump=null,camIn=false,py=0,pvy=0,air=0,steerA=0,ramp=null,nextRamp=500;
@@ -401,7 +403,7 @@ function jumpUpdate(dt){const J=jump,M=J.man;J.t+=dt;
  if(J.boom&&Math.random()<dt*35)puff([x+R(-1.4,1.4),R(.4,1.4),J.z+R(-1.6,1.6)],[R(-.4,.4),R(2,4.5),vis],Math.random()<.5?[1,.45,.05,.9]:[.09,.09,.1,.65],R(1,2),R(.7,1.8),0,2);
  if(J.boom&&J.done>1.6){S='over';$('over').hidden=false;$('over').querySelector('h1').textContent='پرش موفق!';$('result').textContent=`سرعت پرش ${J.entry} کیلومتر. راننده با چتر سالم فرود آمد و ماشین منفجر شد.`;$('again').focus()}}
 function update(dt,real){
- if(S==='starting'&&time-startT>1.9){S='drive';console.log('CR_DRIVE');banner('برو!',1)}
+ if(S==='starting'&&performance.now()-startWall>1900){S='drive';console.log('CR_DRIVE');banner('برو!',1)}
  if(S==='drive'){
   inv-=dt;const boost=F.eng&&!F.rev&&!F.hand&&keys.nitro&&nitro>0&&v<2000;
   driveT+=dt;
@@ -456,7 +458,7 @@ function update(dt,real){
 
 /* ---------- render ---------- */
 let W=0,H=0,DPR=1,eye=[0,3,8],vpM;
-function resize(){DPR=Math.min(window.devicePixelRatio||1,1.5);const w=glc.clientWidth,h=glc.clientHeight;if(W!==w||H!==h||glc.width!==Math.round(w*DPR)){W=w;H=h;for(const c of[glc,fx]){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}}}
+function resize(){DPR=Math.min(window.devicePixelRatio||1,1.5)*[1,.7,.45][Q];const w=glc.clientWidth,h=glc.clientHeight;if(W!==w||H!==h||glc.width!==Math.round(w*DPR)){W=w;H=h;for(const c of[glc,fx]){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}}}
 function bind(mesh){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.b);const a=main.a;gl.vertexAttribPointer(a.p,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(a.n,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(a.c,4,gl.FLOAT,false,40,24)}
 let bound=null;
 function draw(mesh,m,tint=[1,1,1],type=0,glow=0){if(bound!==mesh){bind(mesh);bound=mesh}gl.uniformMatrix4fv(main.u.m,false,m);gl.uniform3fv(main.u.tint,tint);gl.uniform1f(main.u.type,type);gl.uniform1f(main.u.glow,glow);gl.drawArrays(gl.TRIANGLES,0,mesh.n)}
@@ -492,8 +494,8 @@ function render(){
  draw(ground,I,undefined,2);draw(flat,I,undefined,1);draw(rail,I);if(ramp)draw(rampM,model(0,0,ramp.z));
  for(let i=0;i<100;i++){const z=20-((i*8-scroll)%800+800)%800;for(const s of[-8.78,8.78])draw(post,model(s,0,z))}
  for(let i=0;i<12;i++){const z=25-((i*60-scroll)%720+720)%720;draw(lamp,model(9.6,0,z));draw(lamp,model(-9.6,0,z,Math.PI))}
- for(let i=0;i<3;i++){draw(grass,model(0,0,30-((i*80-scroll)%240+240)%240))}
- for(const o of scenery){const z=30-((o.z-scroll)%SPAN+SPAN)%SPAN;draw(o.mesh,model(o.x,0,z,o.ry,0,0,o.s))}
+ for(let i=0;i<(Q?0:3);i++){draw(grass,model(0,0,30-((i*80-scroll)%240+240)%240))}
+ for(let n=0;n<scenery.length;n+=Q>1?3:1){const o=scenery[n];const z=30-((o.z-scroll)%SPAN+SPAN)%SPAN;draw(o.mesh,model(o.x,0,z,o.ry,0,0,o.s))}
  drawRabbits();gl.useProgram(main.p);attribs(main);bound=null;
  /* soft shadows */
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -641,7 +643,9 @@ function gauge(){const g=gc,cx=300,cy=290,r=260,A=v/2000,a0=Math.PI*.97,a1=Math.
 
 /* ---------- loop & input ---------- */
 let last=performance.now(),hudT=0;
-function frame(now){const real=clamp((now-last)/1000,0,.05);last=now;time+=real;
+function frame(now){qT+=Math.min((now-last)/1000,1);qN++;
+ if(qT>2.5){const fps=qN/qT;if((S==='drive'||S==='starting')){console.log('CR_FPS '+fps.toFixed(1)+' quality '+Q);if(fps<24&&Q<2)Q++}qT=qN=0}
+ const real=clamp((now-last)/1000,0,.05);last=now;time+=real;
  if(slow>0)slow-=real;const dt=real*(slow>0?.28:1);
  if(!F.pause){update(dt,real);if(F.wipe)wipeT+=real}
  blinkOn=(F.l||F.r||F.haz)&&time%.7<.38;if(blinkOn!==wasBlink){wasBlink=blinkOn;if(F.l||F.r||F.haz)tone(blinkOn?1600:1100,blinkOn?1500:1000,.04,.18,0,'square')}
@@ -675,7 +679,7 @@ press('fPause',()=>{F.pause=!F.pause;if(F.pause)for(const k in keys)keys[k]=fals
  el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id)}catch(_){}start=ang(e);base=axis});
  el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let d=ang(e)-start;d=Math.atan2(Math.sin(d),Math.cos(d));axis=clamp(base+d/1.2,-1,1)});
  for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,()=>{id=null;axis=0})}
-function begin(){if(ac&&fan)fan.setTargetAtTime(0,ac.currentTime,.1);F.fan=false;initAudio();reset();$('app').classList.remove('menu');$('start').hidden=true;$('over').hidden=true;S='starting';startT=time;starterSound();banner('استارت…',1.8);if(document.activeElement)document.activeElement.blur()}
+function begin(){if(ac&&fan)fan.setTargetAtTime(0,ac.currentTime,.1);F.fan=false;initAudio();reset();$('app').classList.remove('menu');$('start').hidden=true;$('over').hidden=true;S='starting';startT=time;startWall=performance.now();starterSound();banner('استارت…',1.8);if(document.activeElement)document.activeElement.blur()}
 $('go').onclick=begin;$('again').onclick=begin;
 $('snd').onclick=e=>{muted=!muted;if(out)out.master.gain.value=muted?0:.8;$('snd').textContent=muted?'صدا: خاموش':'صدا: روشن';e.currentTarget.blur()};
 $('full').onclick=e=>{const el=$('app');try{const p=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen();if(p&&p.catch)p.catch(()=>banner('تمام‌صفحه اینجا در دسترس نیست',1.5))}catch(_){banner('تمام‌صفحه اینجا در دسترس نیست',1.5)}e.currentTarget.blur()};
