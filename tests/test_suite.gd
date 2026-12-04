@@ -14,6 +14,7 @@ func _ready() -> void:
 	Settings.camera_distance = 1.0
 	Settings.cockpit_view = false
 	Settings.sound_on = true
+	Settings.selected_vehicle_index = 0
 	await _test_maps()
 	await _test_menu()
 	await _test_driving()
@@ -115,18 +116,26 @@ func _test_menu() -> void:
 	await _frames(5)
 	var garage := get_tree().current_scene
 	check(garage != null and garage.name == "Garage", "garage opens from the main menu")
-	garage.paint_buttons[1].pressed.emit()
+	check(VehicleCatalog.count() == 20 and garage.car_buttons.size() == 20, "garage lists twenty sports cars")
+	garage.car_buttons[2].pressed.emit()
+	check(garage.selected_vehicle_index == 2 and garage.preview.appearance.display_name == VehicleCatalog.car_name(2), "selected sports car is previewed")
+	garage._set_camera_mode("wheel")
+	check(garage.camera.global_position.distance_to(garage.preview.to_global(Vector3(1.45, 0.95, -2.05))) < 0.1, "front wheel camera mode")
+	garage._set_camera_mode("orbit")
+	garage.paint_buttons[0].pressed.emit()
 	check(garage.selected_color == Color(0.62, 0.025, 0.035, 1.0), "garage previews the selected red paint")
 	garage.save_button.pressed.emit()
 	await _frames(5)
 	menu = get_tree().current_scene
 	check(menu != null and menu.name == "MainMenu", "saving the car returns to the main menu")
 	check(Settings.car_paint_color == Color(0.62, 0.025, 0.035, 1.0), "garage paint choice is saved")
+	check(Settings.selected_vehicle_index == 2, "selected sports car is saved")
 	Settings.changed.emit()
 	menu.start_button.pressed.emit()
 	await _frames(180)
 	_game = get_tree().current_scene
 	check(_game != null and _game.name == "Game", "start button opens the game")
+	check(_game.car.appearance.display_name == VehicleCatalog.car_name(2), "selected sports car loads for driving")
 
 
 func _test_driving() -> void:
