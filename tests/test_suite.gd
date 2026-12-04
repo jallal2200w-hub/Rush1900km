@@ -403,10 +403,15 @@ func _test_police_pursuit() -> void:
 	pursuit.update_from_player(1.0)
 	pursuit.update_from_player(1.0)
 	check(pursuit.active, "high speed starts a police pursuit and warning")
+	check(pursuit._siren != null and pursuit._siren.playing, "police siren starts with the pursuit")
+	check(pursuit._police_visual != null and pursuit._police_visual.get_child_count() >= 20, "detailed police sedan, wheels and emergency lights are built")
+	pursuit.update_from_player(0.5)
+	check(pursuit._red_light.visible != pursuit._blue_light.visible, "red and blue emergency lights alternate")
 	_game.car.speed = 0.0
 	pursuit.update_from_player(1.0)
 	pursuit.update_from_player(1.0)
 	check(not pursuit.active, "stopping ends the police pursuit")
+	check(pursuit._siren != null and not pursuit._siren.playing, "police siren stops when pursuit ends")
 
 func _test_return_to_menu() -> void:
 	print("return")
