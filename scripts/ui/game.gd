@@ -3,6 +3,7 @@ extends Node
 
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const CAR_SCENE := preload("res://scenes/car.tscn")
+const CAR_APPEARANCE := preload("res://data/vehicles/player_car.tres")
 
 var world: World
 var car: CarController
@@ -26,7 +27,7 @@ func _ready() -> void:
 	world.name = "World"
 	level.add_child(world)
 	car = CAR_SCENE.instantiate()
-	car.appearance = car.appearance.duplicate(true)
+	car.appearance = VehicleCatalog.create_appearance(Settings.selected_vehicle_index, CAR_APPEARANCE)
 	car.appearance.paint_color = Settings.car_paint_color
 	level.add_child(car)
 	car.teleport(world.spawn_transform())
