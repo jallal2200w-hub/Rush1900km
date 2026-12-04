@@ -200,6 +200,20 @@ func _add_lamps(s0: float, center: Vector3) -> void:
 		MeshFactory.box(tool, Vector3(x + 1.6, 7.65, z - 0.22), Vector3(x + 2.4, 7.85, z + 0.22), Color(1.0, 0.85, 0.45))
 	_add_mesh_node(tool, _material, center, BUILDING_VIEW)
 
+	# A small number of real, shadow-free lights keeps the road readable at night on mobile.
+	for i in [2, 7]:
+		var z := CHUNK * 0.5 - float(i) * (CHUNK / 10.0)
+		var lamp_light := OmniLight3D.new()
+		lamp_light.name = "StreetLampLight"
+		lamp_light.position = Vector3(x + 2.0, 7.45, z)
+		lamp_light.light_color = Color(1.0, 0.78, 0.48)
+		lamp_light.light_energy = 0.0
+		lamp_light.omni_range = 18.0
+		lamp_light.omni_attenuation = 2.0
+		lamp_light.shadow_enabled = false
+		lamp_light.add_to_group("street_lights")
+		add_child(lamp_light)
+
 
 func _add_green(polygons: Array) -> void:
 	if polygons.is_empty():
