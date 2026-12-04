@@ -64,7 +64,30 @@ locate() {
 }
 
 locate start
+# Godot reports button positions in physical window pixels. Some emulator
+# images expose touch input in viewport coordinates instead, so try both.
+wait_for_quick() {
+	for _ in $(seq 1 25); do
+		dump_log
+		if grep -qF "$1" "$OUT/logcat.txt"; then
+			echo "ok: $1"
+			return 0
+		fi
+		sleep 1
+	done
+	return 1
+}
 adb shell input tap "$X" "$Y"
+if ! wait_for_quick "[CarRush] game ready"; then
+	LAYOUT=$(grep -F "[CarRush] at start " "$OUT/logcat.txt" | tail -1)
+	read -r WINDOW_W WINDOW_H VIEW_W VIEW_H < <(echo "$LAYOUT" | sed -E 's/.*window \\(([0-9]+), ([0-9]+)\\), view \\(([0-9.]+), ([0-9.]+)\\).*/\\1 \\2 \\3 \\4/')
+	if [ -n "${VIEW_W:-}" ] && [ -n "${WINDOW_W:-}" ]; then
+		TX=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * float(sys.argv[3]) / int(sys.argv[2])))' "$X" "$WINDOW_W" "$VIEW_W")
+		TY=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * float(sys.argv[3]) / int(sys.argv[2])))' "$Y" "$WINDOW_H" "$VIEW_H")
+		echo "Retrying start button in viewport coordinates: $TX $TY"
+		adb shell input tap "$TX" "$TY"
+	fi
+fi
 wait_for "[CarRush] game ready"
 sleep 12
 shot 2_game
