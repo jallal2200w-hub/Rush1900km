@@ -28,8 +28,12 @@ func _ready() -> void:
 
 	_add_architecture_lighting()
 	_add_beacons()
+	interior = MiladTowerInterior.new()
+	interior.name = "MiladTowerInterior"
+	add_child(interior)
 
 
+var interior: MiladTowerInterior
 var _beacons: Array[MeshInstance3D] = []
 var _beacon_lights: Array[OmniLight3D] = []
 var _beacon_clock := 0.0
