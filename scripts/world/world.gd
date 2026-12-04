@@ -6,6 +6,8 @@ var map_config_path := MapDataProvider.ACTIVE_MAP
 var provider: MapDataProvider
 var roads: Array[RoadPath] = []
 var sun: DirectionalLight3D
+var world_environment: WorldEnvironment
+var day_night_cycle: DayNightCycle
 ## Set for a straight real-world map; null for other maps.
 var city: CityData
 ## Non-empty when the map could not be loaded.
@@ -13,9 +15,14 @@ var load_error := ""
 
 
 func _ready() -> void:
-	add_child(EnvironmentBuilder.create_environment())
+	world_environment = EnvironmentBuilder.create_environment()
+	add_child(world_environment)
 	sun = EnvironmentBuilder.create_sun()
 	add_child(sun)
+	day_night_cycle = DayNightCycle.new()
+	day_night_cycle.name = "DayNightCycle"
+	add_child(day_night_cycle)
+	day_night_cycle.setup(world_environment, sun)
 
 	provider = MapDataProvider.create_from_config(map_config_path)
 	if provider:
