@@ -111,6 +111,17 @@ func _test_menu() -> void:
 	check(not menu.world.sun.shadow_enabled, "low quality disables shadows")
 	Settings.quality = Settings.Quality.HIGH
 	Settings.steering_sensitivity = 1.0
+	menu.garage_button.pressed.emit()
+	await _frames(5)
+	var garage := get_tree().current_scene
+	check(garage != null and garage.name == "Garage", "garage opens from the main menu")
+	garage.paint_buttons[1].pressed.emit()
+	check(garage.selected_color == Color(0.62, 0.025, 0.035, 1.0), "garage previews the selected red paint")
+	garage.save_button.pressed.emit()
+	await _frames(5)
+	menu = get_tree().current_scene
+	check(menu != null and menu.name == "MainMenu", "saving the car returns to the main menu")
+	check(Settings.car_paint_color == Color(0.62, 0.025, 0.035, 1.0), "garage paint choice is saved")
 	Settings.changed.emit()
 	menu.start_button.pressed.emit()
 	await _frames(180)
