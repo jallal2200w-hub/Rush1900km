@@ -12,6 +12,7 @@ var controls: TouchControls
 var pause_menu: PauseMenu
 var audio: CarAudio
 var helicopter: PoliceHelicopter
+var jet: JetPursuit
 var skid_marks: SkidMarks
 var _moved := false
 
@@ -44,6 +45,10 @@ func _ready() -> void:
 	helicopter.name = "PoliceHelicopterController"
 	helicopter.car = car
 	level.add_child(helicopter)
+	jet = JetPursuit.new()
+	jet.name = "JetPursuitController"
+	jet.car = car
+	level.add_child(jet)
 	if world.city:
 		car.straight_length = world.city.length
 		car.wrapped.connect(func() -> void:
