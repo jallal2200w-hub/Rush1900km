@@ -10,6 +10,7 @@ var world_environment: WorldEnvironment
 var day_night_cycle: DayNightCycle
 ## Set for a straight real-world map; null for other maps.
 var city: CityData
+var speedway := false
 ## Non-empty when the map could not be loaded.
 var load_error := ""
 
@@ -29,6 +30,7 @@ func _ready() -> void:
 		roads = provider.load_roads()
 	if provider is OsmStraightProvider:
 		city = (provider as OsmStraightProvider).city
+	speedway = provider is SpeedwayProvider
 	if roads.is_empty():
 		load_error = provider.last_error if provider else "Invalid map config"
 		push_error(load_error)
@@ -51,7 +53,8 @@ func _ready() -> void:
 		add_child(builder)
 		builder.build(city, roads[0].width * 0.5)
 	else:
-		add_child(SceneryBuilder.build(roads))
+		if not speedway:
+			add_child(SceneryBuilder.build(roads))
 		add_child(EnvironmentBuilder.create_mountains(center, clampf(extent + 1700.0, 2400.0, 5000.0)))
 
 
