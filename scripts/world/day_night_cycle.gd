@@ -10,6 +10,7 @@ var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var elapsed := 0.0
 var sky_material: ProceduralSkyMaterial
+var _street_lights: Array[OmniLight3D] = []
 
 
 func setup(world_environment: WorldEnvironment, sun_light: DirectionalLight3D) -> void:
@@ -40,6 +41,15 @@ func _apply_cycle() -> void:
 	# 0.25 is sunrise, 0.5 noon, 0.75 sunset, 0.0 midnight.
 	var daylight := clampf((sin((phase - 0.25) * TAU) + 0.12) / 1.12, 0.0, 1.0)
 	daylight = smoothstep(0.02, 0.92, daylight)
+	# CityBuilder adds the lights after this node is set up; collect them on the first frame.
+	if _street_lights.is_empty():
+		for node in get_tree().get_nodes_in_group("street_lights"):
+			if node is OmniLight3D:
+				_street_lights.append(node as OmniLight3D)
+	var night_factor := 1.0 - smoothstep(0.08, 0.42, daylight)
+	for street_light in _street_lights:
+		if is_instance_valid(street_light):
+			street_light.light_energy = 1.35 * night_factor
 	var dawn := 1.0 - smoothstep(0.20, 0.34, absf(phase - 0.25))
 	var dusk := 1.0 - smoothstep(0.20, 0.34, absf(phase - 0.75))
 	var horizon := Color(0.035, 0.055, 0.13).lerp(Color(0.98, 0.48, 0.28), maxf(dawn, dusk) * 0.8)
