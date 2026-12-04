@@ -10,6 +10,7 @@ var _spinners: Array[Node3D] = []
 var _custom_wheels: Dictionary = {}
 var _custom_rest: Dictionary = {}
 var _tail_material: StandardMaterial3D
+var _headlights: Array[SpotLight3D] = []
 var _wheel_angle := 0.0
 
 
@@ -22,6 +23,7 @@ func build(new_appearance: CarAppearance) -> void:
 	_spinners.clear()
 	_custom_wheels.clear()
 	_custom_rest.clear()
+	_headlights.clear()
 	_tail_material = null
 	_body = Node3D.new()
 	_body.name = "Body"
@@ -33,6 +35,7 @@ func build(new_appearance: CarAppearance) -> void:
 		_build_cabin()
 		_build_details()
 		_build_wheels()
+	_build_headlights()
 
 
 func animate(delta: float, speed: float, steer: float, braking: bool,
@@ -54,6 +57,27 @@ func animate(delta: float, speed: float, steer: float, braking: bool,
 	_body.rotation.x = lerpf(_body.rotation.x, clampf(longitudinal_acceleration * 0.0018, -0.035, 0.025), weight)
 	if _tail_material:
 		_tail_material.emission_energy_multiplier = 4.0 if braking else 1.3
+
+
+## Adds lightweight forward spotlights; the day/night controller sets their energy.
+func _build_headlights() -> void:
+	var front: Vector4 = appearance.body_sections[0]
+	var headlight_y := front.w - 0.08
+	var headlight_z := front.x - 0.10
+	for side: float in [-1.0, 1.0]:
+		var light := SpotLight3D.new()
+		light.name = "Headlight_L" if side < 0.0 else "Headlight_R"
+		light.position = Vector3(side * 0.48, headlight_y, headlight_z)
+		light.rotation_degrees.x = -6.0
+		light.light_color = Color(0.82, 0.91, 1.0)
+		light.light_energy = 0.0
+		light.spot_range = 48.0
+		light.spot_angle = 34.0
+		light.spot_attenuation = 1.35
+		light.shadow_enabled = false
+		light.add_to_group("vehicle_headlights")
+		_body.add_child(light)
+		_headlights.append(light)
 
 
 func _build_custom() -> void:
