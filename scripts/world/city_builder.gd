@@ -89,7 +89,8 @@ func build(p_map: CityData, p_half_width: float) -> void:
 			bridge.position = _to_world(copy, 0.0)
 			bridge.build(Hadith.for_bridge(map.bridges.find(s)), _material)
 	var tower := MiladTower.new()
-	tower.position = _to_world(map.milad.x, map.milad.y, GROUND)
+	# Keep the tower on the mapped south side, but bring it closer to the expressway so it reads clearly from the driver's camera.
+	tower.position = _to_world(map.milad.x, map.milad.y * 0.55, GROUND)
 	add_child(tower)
 	var mountains := Mountains.new()
 	add_child(mountains)
