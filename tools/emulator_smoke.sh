@@ -47,7 +47,18 @@ adb logcat -G 16M
 adb logcat -c
 adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 > /dev/null
 wait_for "[CarRush] main menu ready"
-sleep 12
+# The hosted Pixel emulator can show a system "Pixel Launcher isn't responding"
+# dialog over the game after the first heavy 3D scene loads. Choose Wait so the
+# dialog does not intercept the following real touch test. If no dialog exists,
+# this harmless tap lands on the empty road area to the left of the menu.
+read -r DEVICE_W DEVICE_H < <(adb shell wm size | sed -nE 's/.*Physical size: ([0-9]+)x([0-9]+).*/\1 \2/p')
+if [ -n "${DEVICE_W:-}" ] && [ -n "${DEVICE_H:-}" ]; then
+	WAIT_X=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * 0.36))' "$DEVICE_W")
+	WAIT_Y=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * 0.62))' "$DEVICE_H")
+	adb shell input tap "$WAIT_X" "$WAIT_Y"
+	sleep 3
+fi
+sleep 9
 shot 1_menu
 check_frame "main menu"
 
