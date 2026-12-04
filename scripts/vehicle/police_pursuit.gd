@@ -7,6 +7,7 @@ const TRIGGER_SECONDS := 2.5
 const STOP_SPEED_KMH := 4.0
 const STOP_SECONDS := 2.0
 const FOLLOW_DISTANCE := 14.0
+const SIREN_RATE := 22050
 
 var car: CarController
 var hud: Hud
@@ -17,6 +18,7 @@ var _clear_message_seconds := 0.0
 var _police_visual: Node3D
 var _red_light: MeshInstance3D
 var _blue_light: MeshInstance3D
+var _siren: AudioStreamPlayer3D
 var _blink_seconds := 0.0
 
 
@@ -47,6 +49,8 @@ func update_from_player(delta: float) -> void:
 		return
 	_follow_player(delta)
 	_animate_lights(delta)
+	if _siren:
+		_siren.stream_paused = not Settings.sound_on
 
 
 func _start_pursuit() -> void:
@@ -54,6 +58,8 @@ func _start_pursuit() -> void:
 	_stop_seconds = 0.0
 	_build_police_car()
 	hud.show_police_alert("پلیس: لطفاً سرعت را کم کنید و توقف کنید", true)
+	if _siren and Settings.sound_on:
+		_siren.play()
 	print("[CarRush] police pursuit started")
 
 
@@ -63,6 +69,8 @@ func _end_pursuit() -> void:
 	_stop_seconds = 0.0
 	if _police_visual:
 		_police_visual.visible = false
+	if _siren:
+		_siren.stop()
 	hud.show_police_alert("آفرین! با توقف، تعقیب پایان یافت", true)
 	_clear_message_seconds = 4.0
 	print("[CarRush] police pursuit cleared")
@@ -75,35 +83,70 @@ func _build_police_car() -> void:
 	_police_visual.name = "PoliceCar"
 	add_child(_police_visual)
 
-	var white := _material(Color(0.88, 0.91, 0.94), 0.25)
-	var black := _material(Color(0.025, 0.035, 0.055), 0.35)
+	var white := _material(Color(0.91, 0.93, 0.96), 0.3)
+	var black := _material(Color(0.018, 0.025, 0.04), 0.35)
 	var glass := _material(Color(0.025, 0.09, 0.14), 0.15)
+	var blue_body := _material(Color(0.025, 0.12, 0.34), 0.25)
+	var rubber := _material(Color(0.012, 0.014, 0.018), 0.0)
+	var chrome := _material(Color(0.55, 0.62, 0.68), 0.85)
+	var headlight := _material(Color(0.8, 0.92, 1.0), 0.1)
+	headlight.emission_enabled = true
+	headlight.emission = Color(0.65, 0.82, 1.0)
+	headlight.emission_energy_multiplier = 1.2
 	var red := _material(Color(1.0, 0.015, 0.02), 0.1)
 	red.emission_enabled = true
 	red.emission = Color(1.0, 0.01, 0.01)
-	red.emission_energy_multiplier = 3.0
+	red.emission_energy_multiplier = 3.5
 	var blue := _material(Color(0.015, 0.12, 1.0), 0.1)
 	blue.emission_enabled = true
 	blue.emission = Color(0.015, 0.12, 1.0)
-	blue.emission_energy_multiplier = 3.0
+	blue.emission_energy_multiplier = 3.5
 
-	_box(_police_visual, Vector3(2.0, 0.72, 4.6), Vector3(0, 0.66, 0), white)
-	_box(_police_visual, Vector3(1.62, 0.72, 2.15), Vector3(0, 1.34, 0.15), glass)
-	_box(_police_visual, Vector3(1.92, 0.2, 1.25), Vector3(0, 1.79, 0.15), black)
-	_box(_police_visual, Vector3(0.08, 0.16, 0.75), Vector3(0, 1.91, 0.15), black)
+	# Main sedan body, cabin, bumpers and blue police side stripe.
+	_box(_police_visual, Vector3(2.02, 0.72, 4.65), Vector3(0, 0.66, 0), white)
+	_box(_police_visual, Vector3(1.66, 0.74, 2.2), Vector3(0, 1.35, 0.12), glass)
+	_box(_police_visual, Vector3(1.95, 0.18, 1.35), Vector3(0, 1.82, 0.12), black)
+	_box(_police_visual, Vector3(2.08, 0.18, 0.22), Vector3(0, 0.38, -2.35), black)
+	_box(_police_visual, Vector3(2.08, 0.18, 0.22), Vector3(0, 0.38, 2.35), chrome)
+	_box(_police_visual, Vector3(0.045, 0.28, 2.45), Vector3(-1.025, 0.78, 0), blue_body)
+	_box(_police_visual, Vector3(0.045, 0.28, 2.45), Vector3(1.025, 0.78, 0), blue_body)
+	_box(_police_visual, Vector3(1.8, 0.08, 0.08), Vector3(0, 0.92, -2.36), chrome)
+
+	# Four detailed wheels with metallic hubs.
 	for side in [-1.0, 1.0]:
-		_box(_police_visual, Vector3(0.06, 0.25, 0.9), Vector3(side * 1.015, 0.9, -0.15), black)
-		_box(_police_visual, Vector3(0.12, 0.18, 0.42), Vector3(side * 0.72, 0.72, -2.32), white)
-		_box(_police_visual, Vector3(0.12, 0.18, 0.42), Vector3(side * 0.72, 0.72, 2.32), red)
-	_red_light = _box(_police_visual, Vector3(0.42, 0.16, 0.2), Vector3(-0.25, 1.94, 0.15), red)
-	_blue_light = _box(_police_visual, Vector3(0.42, 0.16, 0.2), Vector3(0.25, 1.94, 0.15), blue)
+		for axle in [-1.48, 1.48]:
+			_cylinder(_police_visual, 0.37, 0.2, Vector3(side * 1.02, 0.39, axle), rubber, PI * 0.5)
+			_cylinder(_police_visual, 0.19, 0.205, Vector3(side * 1.03, 0.39, axle), chrome, PI * 0.5)
+		_box(_police_visual, Vector3(0.07, 0.22, 0.78), Vector3(side * 1.04, 0.91, -0.15), black)
+
+	# Headlights and rear lamps.
+	for side in [-1.0, 1.0]:
+		_box(_police_visual, Vector3(0.48, 0.18, 0.07), Vector3(side * 0.58, 0.72, -2.36), headlight)
+		_box(_police_visual, Vector3(0.42, 0.16, 0.07), Vector3(side * 0.58, 0.72, 2.36), red)
+
+	# Roof light bar and alternating emergency lights.
+	_box(_police_visual, Vector3(1.18, 0.08, 0.28), Vector3(0, 1.91, 0.12), black)
+	_red_light = _box(_police_visual, Vector3(0.43, 0.18, 0.24), Vector3(-0.3, 2.04, 0.12), red)
+	_blue_light = _box(_police_visual, Vector3(0.43, 0.18, 0.24), Vector3(0.3, 2.04, 0.12), blue)
 	var sign := Label3D.new()
 	sign.text = "POLICE"
 	sign.font_size = 48
 	sign.pixel_size = 0.006
-	sign.position = Vector3(0, 2.2, 0.15)
+	sign.position = Vector3(0, 1.55, -1.02)
+	sign.rotation.y = PI
 	sign.modulate = Color(0.08, 0.1, 0.15)
 	_police_visual.add_child(sign)
+
+	if _siren == null:
+		_siren = AudioStreamPlayer3D.new()
+		_siren.name = "PoliceSiren"
+		_siren.stream = _make_siren()
+		_siren.volume_db = -7.0
+		_siren.max_distance = 90.0
+		_siren.unit_size = 18.0
+		add_child(_siren)
+	_siren.global_position = _police_visual.global_position
+	_siren.stream_paused = not Settings.sound_on
 	_follow_player(1.0)
 
 
@@ -116,6 +159,8 @@ func _follow_player(delta: float) -> void:
 	else:
 		_police_visual.global_position = _police_visual.global_position.lerp(target, 1.0 - exp(-3.5 * delta))
 	_police_visual.look_at(_police_visual.global_position + forward, Vector3.UP)
+	if _siren:
+		_siren.global_position = _police_visual.global_position + Vector3(0, 1.5, 0)
 
 
 func _animate_lights(delta: float) -> void:
@@ -138,9 +183,47 @@ func _box(parent: Node3D, dimensions: Vector3, at: Vector3, material: Material) 
 	return instance
 
 
+func _cylinder(parent: Node3D, radius: float, height: float, at: Vector3, material: Material, rotation_x: float) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 20
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = at
+	instance.rotation.z = rotation_x
+	parent.add_child(instance)
+	return instance
+
+
 func _material(color: Color, metallic: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.metallic = metallic
-	material.roughness = 0.35
+	material.roughness = 0.32
 	return material
+
+
+## A synthesized alternating two-tone siren; no external sound file is required.
+static func _make_siren() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(SIREN_RATE)
+	for i in SIREN_RATE:
+		var t := float(i) / SIREN_RATE
+		var frequency := 690.0 + 260.0 * (0.5 + 0.5 * sin(TAU * 1.35 * t))
+		var phase := TAU * (690.0 * t + 260.0 * (t * 0.5 - sin(TAU * 1.35 * t) / (TAU * 1.35) * 0.5))
+		samples[i] = sin(phase) * 0.28 + sin(phase * 2.0) * 0.07
+	var data := PackedByteArray()
+	data.resize(samples.size() * 2)
+	for i in samples.size():
+		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SIREN_RATE
+	stream.data = data
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = samples.size()
+	return stream
