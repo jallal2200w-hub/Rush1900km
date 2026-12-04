@@ -154,8 +154,8 @@ func _capsule(radius: float, height: float, at: Vector3, color: Color, angles: V
 
 func _mesh(mesh: Mesh, at: Vector3, color: Color, angles: Vector3, parent: Node3D) -> void:
 	var instance := MeshInstance3D.new()
-	mesh.surface_set_material(0, _material(color)) if mesh.get_surface_count() > 0 else null
 	instance.mesh = mesh
+	instance.material_override = _material(color)
 	instance.position = at
 	instance.rotation = angles
 	parent.add_child(instance)
