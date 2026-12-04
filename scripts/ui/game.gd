@@ -11,6 +11,7 @@ var hud: Hud
 var controls: TouchControls
 var pause_menu: PauseMenu
 var audio: CarAudio
+var helicopter: PoliceHelicopter
 var skid_marks: SkidMarks
 var _moved := false
 
@@ -39,6 +40,10 @@ func _ready() -> void:
 	level.add_child(skid_marks)
 	audio = CarAudio.new()
 	level.add_child(audio)
+	helicopter = PoliceHelicopter.new()
+	helicopter.name = "PoliceHelicopterController"
+	helicopter.car = car
+	level.add_child(helicopter)
 	if world.city:
 		car.straight_length = world.city.length
 		car.wrapped.connect(func() -> void:
