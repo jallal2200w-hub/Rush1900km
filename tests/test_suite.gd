@@ -407,6 +407,13 @@ func _test_police_pursuit() -> void:
 	check(pursuit._police_visual != null and pursuit._police_visual.get_child_count() >= 20, "detailed police sedan, wheels and emergency lights are built")
 	pursuit.update_from_player(0.5)
 	check(pursuit._red_light.visible != pursuit._blue_light.visible, "red and blue emergency lights alternate")
+	for i in 6:
+		pursuit.update_from_player(1.0)
+	check(pursuit._helicopter_visual != null and pursuit._helicopter_visual.visible, "helicopter joins after a sustained police pursuit")
+	check(pursuit._helicopter_visual.global_position.y > _game.car.global_position.y + 10.0, "helicopter follows above the player car")
+	var rotor_angle := pursuit._main_rotor.rotation.y
+	pursuit.update_from_player(0.5)
+	check(not is_equal_approx(rotor_angle, pursuit._main_rotor.rotation.y), "helicopter main rotor spins during pursuit")
 	_game.car.speed = 0.0
 	pursuit.update_from_player(1.0)
 	pursuit.update_from_player(1.0)
