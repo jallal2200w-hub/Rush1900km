@@ -13,6 +13,7 @@ var controls: TouchControls
 var pause_menu: PauseMenu
 var audio: CarAudio
 var skid_marks: SkidMarks
+var police: PolicePursuit
 var _moved := false
 
 
@@ -51,6 +52,10 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	layer.add_child(hud)
+	police = PolicePursuit.new()
+	police.car = car
+	police.hud = hud
+	level.add_child(police)
 	hud.show_credit(world.provider.attribution if world.provider else "")
 	if not world.load_error.is_empty():
 		hud.show_credit("خطا در بارگذاری نقشه: %s" % world.load_error)
@@ -123,6 +128,7 @@ func _process(delta: float) -> void:
 		return
 	hud.update_from(car, delta)
 	audio.update(car, delta)
+	police.update_from_player(delta)
 	if not _moved and car.speed_kmh() > 20.0:
 		_moved = true
 		print("[CarRush] car is moving")
