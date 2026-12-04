@@ -208,6 +208,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
       - uses: actions/download-artifact@v7
         with:
           name: emulator-test-apk
