@@ -26,6 +26,8 @@ func _ready() -> void:
 	world.name = "World"
 	level.add_child(world)
 	car = CAR_SCENE.instantiate()
+	car.appearance = car.appearance.duplicate(true)
+	car.appearance.paint_color = Settings.car_paint_color
 	level.add_child(car)
 	car.teleport(world.spawn_transform())
 	camera = ChaseCamera.new()
@@ -120,7 +122,6 @@ func _process(delta: float) -> void:
 		return
 	hud.update_from(car, delta)
 	audio.update(car, delta)
-	# Logged once; the Android smoke test uses it to prove touch driving works.
 	if not _moved and car.speed_kmh() > 20.0:
 		_moved = true
 		print("[CarRush] car is moving")
