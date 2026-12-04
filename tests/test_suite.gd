@@ -92,6 +92,11 @@ func _test_maps() -> void:
 	check(speedway is SpeedwayProvider and speedway_roads.size() == 1, "quiet speedway provider loads")
 	check(speedway_roads[0].length() > 29900.0 and speedway_roads[0].length() < 30100.0, "speedway is 30 km long")
 	check(speedway_roads[0].lanes == 6 and speedway_roads[0].guardrails, "speedway has six lanes and safety barriers")
+	var speedway_world := World.new()
+	speedway_world.map_config_path = "res://data/maps/speedway.json"
+	add_child(speedway_world)
+	check(speedway_world.speedway and speedway_world.city == null, "speedway world loads without Tehran city scenery")
+	speedway_world.queue_free()
 	var broken := LocalRouteProvider.new("res://missing.json")
 	check(broken.load_roads().is_empty() and not broken.last_error.is_empty(), "missing map is reported")
 	await _frames(2)
@@ -103,6 +108,7 @@ func _test_menu() -> void:
 	await _frames(240)
 	var menu := get_tree().current_scene
 	check(menu.name == "MainMenu", "main menu opens")
+	check(menu.start_button.text == "تهران پرترافیک" and menu.speedway_button.text == "آزادراه سرعت ۱۹۰۰", "start screen offers both driving routes")
 	menu.settings_button.pressed.emit()
 	check(menu.settings_panel.visible, "settings button opens settings")
 	menu.settings_panel.quality_button.pressed.emit()
@@ -392,7 +398,17 @@ func _test_return_to_menu() -> void:
 	_game.pause_menu.menu_button.pressed.emit()
 	await _frames(10)
 	check(get_tree().current_scene.name == "MainMenu" and not get_tree().paused, "main menu button")
-	get_tree().current_scene.start_button.pressed.emit()
+	var menu: Node = get_tree().current_scene
+	menu.speedway_button.pressed.emit()
 	await _frames(15)
-	check(get_tree().current_scene.name == "Game", "game can be started again")
-	check(not Input.is_action_pressed("accelerate"), "no stuck input after restart")
+	_game = get_tree().current_scene
+	check(_game.name == "Game" and _game.world.speedway, "speedway button starts the empty 30 km route")
+	_game.set_paused(true)
+	_game.pause_menu.menu_button.pressed.emit()
+	await _frames(10)
+	menu = get_tree().current_scene
+	menu.start_button.pressed.emit()
+	await _frames(15)
+	_game = get_tree().current_scene
+	check(_game.name == "Game" and _game.world.city != null, "Tehran button starts the city route")
+	check(not Input.is_action_pressed("accelerate"), "no stuck input after route changes")
