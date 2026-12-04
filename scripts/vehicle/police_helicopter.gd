@@ -9,6 +9,8 @@ const STOP_SECONDS := 2.0
 const DEPLOY_DELAY := 6.0
 const FOLLOW_HEIGHT := 14.0
 const FOLLOW_DISTANCE := 7.0
+const AUDIO_RATE := 22050
+const AUDIO_SILENT_DB := -60.0
 
 var car: CarController
 var _fast_seconds := 0.0
@@ -19,6 +21,7 @@ var _helicopter: Node3D
 var _main_rotor: Node3D
 var _tail_rotor: Node3D
 var _search_light: SpotLight3D
+var _rotor_audio: AudioStreamPlayer3D
 
 
 func _process(delta: float) -> void:
@@ -47,7 +50,9 @@ func _process(delta: float) -> void:
 	if _helicopter == null and _deploy_seconds >= DEPLOY_DELAY:
 		_build_helicopter()
 	if _helicopter:
+		_helicopter.visible = true
 		_follow_helicopter(delta)
+		_update_rotor_audio()
 
 
 func _end_pursuit() -> void:
@@ -57,6 +62,9 @@ func _end_pursuit() -> void:
 	_deploy_seconds = 0.0
 	if _helicopter:
 		_helicopter.visible = false
+	if _rotor_audio:
+		_rotor_audio.volume_db = AUDIO_SILENT_DB
+		_rotor_audio.stop()
 	print("[CarRush] helicopter pursuit ended")
 
 
@@ -116,6 +124,18 @@ func _build_helicopter() -> void:
 	_search_light.spot_angle = 32.0
 	_search_light.shadow_enabled = false
 	_helicopter.add_child(_search_light)
+
+	# Spatial rotor and engine sound, synthesised locally (no external audio file).
+	_rotor_audio = AudioStreamPlayer3D.new()
+	_rotor_audio.name = "RotorAndEngineAudio"
+	_rotor_audio.stream = _rotor_sound()
+	_rotor_audio.volume_db = AUDIO_SILENT_DB
+	_rotor_audio.unit_size = 12.0
+	_rotor_audio.max_distance = 110.0
+	_rotor_audio.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	_helicopter.add_child(_rotor_audio)
+	_rotor_audio.play()
+
 	_follow_helicopter(0.0)
 	print("[CarRush] police helicopter deployed")
 
@@ -164,3 +184,47 @@ func _material(color: Color, metallic: float) -> StandardMaterial3D:
 	material.metallic = metallic
 	material.roughness = 0.32
 	return material
+
+
+func _update_rotor_audio() -> void:
+	if _rotor_audio == null or not is_instance_valid(car):
+		return
+	if not Settings.sound_on:
+		_rotor_audio.volume_db = AUDIO_SILENT_DB
+		return
+	if not _rotor_audio.playing:
+		_rotor_audio.play()
+	var distance := _helicopter.global_position.distance_to(car.global_position)
+	var distance_gain := clampf(1.0 - distance / 105.0, 0.0, 1.0)
+	var gain := 0.62 * distance_gain
+	_rotor_audio.volume_db = linear_to_db(gain) if gain > 0.001 else AUDIO_SILENT_DB
+
+
+## A looping, pulsing rotor wash with a low engine rumble; generated once at startup.
+static func _rotor_sound() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1900
+	var samples := PackedFloat32Array()
+	samples.resize(AUDIO_RATE)
+	var low_noise := 0.0
+	for i in AUDIO_RATE:
+		var t := float(i) / float(AUDIO_RATE)
+		var pulse := 0.58 + 0.42 * pow(0.5 + 0.5 * sin(TAU * 18.0 * t), 2.0)
+		var engine := sin(TAU * 72.0 * t) * 0.38 + sin(TAU * 144.0 * t + 0.4) * 0.16
+		var blade := sin(TAU * 360.0 * t) * 0.12 + sin(TAU * 720.0 * t + 0.8) * 0.06
+		var noise := rng.randf_range(-1.0, 1.0)
+		low_noise = lerpf(low_noise, noise, 0.035)
+		var wash := (noise - low_noise) * 0.34 + low_noise * 0.12
+		samples[i] = clampf((engine + blade + wash) * pulse * 0.72, -1.0, 1.0)
+	var data := PackedByteArray()
+	data.resize(samples.size() * 2)
+	for i in samples.size():
+		data.encode_s16(i * 2, int(samples[i] * 30000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = AUDIO_RATE
+	stream.data = data
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = samples.size()
+	return stream
