@@ -52,8 +52,14 @@ button:focus-visible{outline:3px solid var(--accent)}
 #feat button{width:46px;height:40px;padding:0;font-size:11px;line-height:1.2;border-radius:20px}
 #feat button[aria-pressed=true]{background:#1f8f55;border-color:#8affc0}
 #feat button.blink{background:var(--accent);color:#111}
-#radar{position:absolute;right:16px;top:148px;width:76px;height:101px;border-radius:12px;background:var(--panel);pointer-events:none}
+#radar{position:absolute;right:16px;top:172px;width:68px;height:90px;border-radius:12px;background:var(--panel);pointer-events:none}
 #app.menu #feat,#app.menu #radar{display:none}
+.screen{z-index:3}
+#hadith{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max(260px,calc(100% - 560px));max-width:480px;box-sizing:border-box;background:rgba(8,72,48,.93);border:2px solid #e9dfb4;border-radius:12px;padding:6px 12px;text-align:center;pointer-events:none;line-height:1.7}
+#hadith b{display:block;font-size:15px;color:#ffe9a8}#hadith p{margin:0;font-size:13px}#hadith small{margin:0;font-size:10px;opacity:.8}
+#app.menu #hadith{display:none}
+#app.reading #banner{top:42%}
+@media (max-width:640px){#hadith{top:260px;width:calc(100% - 32px)}}
 .screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(rgba(6,10,16,.35),rgba(6,10,16,.78));padding:16px;z-index:2;overflow:auto}
 .card{max-width:440px;text-align:center;margin:auto}
 h1{font-size:clamp(34px,9vw,60px);margin:0;font-weight:900;font-style:italic;direction:ltr;line-height:1.1}
@@ -67,6 +73,7 @@ small{opacity:.75;display:block;margin-top:12px;line-height:1.8}
 <div class="box" id="info">مسافت <b id="dist">0.0</b> کیلومتر<br>زمان <span id="timer">00:00</span><br>سلامت ماشین<div class="bar"><i id="hp"></i></div>نیترو<div class="bar"><i id="nit"></i></div>رکورد سرعت <span id="best">0</span></div>
 <div id="tools"><button id="snd">صدا: روشن</button><button id="cam">دوربین</button><button id="full">تمام‌صفحه</button></div>
 <div id="banner"></div>
+<div id="hadith" hidden><b lang="ar"></b><p></p><small></small></div>
 <canvas id="gauge" width="600" height="400"></canvas>
 <div id="digi"><b id="dv">0</b><span id="dg">km/h</span></div>
 <div id="feat"><button id="fEng" aria-pressed="true">موتور</button><button id="fLight" aria-pressed="false">چراغ</button><button id="fWipe" aria-pressed="false">برف‌پاک</button><button id="fHand" aria-pressed="false">دستی</button><button id="fRev" aria-pressed="false">دنده R</button><button id="fL" aria-pressed="false">◀ راهنما</button><button id="fHaz" aria-pressed="false">فلاشر</button><button id="fR" aria-pressed="false">راهنما ▶</button><button id="fFan" aria-pressed="false">کولر</button><button id="fPause" aria-pressed="false">توقف</button></div>
@@ -176,9 +183,24 @@ function rabbitTexture(pose){const c=document.createElement('canvas');c.width=25
 const rabbitTex=[rabbitTexture(0),rabbitTexture(1)],quadBuf=gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,0,0,0,0,.5,0,0,1,0,.5,1,0,1,1,-.5,0,0,0,0,.5,1,0,1,1,-.5,1,0,0,1]),gl.STATIC_DRAW);
 const RABBITS=Array.from({length:22},(_,i)=>({z:i*19+(i*17%11),x:(i%2?1:-1)*(9.25+(i*7%5)*.28),k:i%3?0:1,h:2.35+(i%4)*.16,ph:i*1.9}));
+function drawSign(){const bz=scroll-bridgeS;if(bz<-800||bz>40)return;gl.bindTexture(gl.TEXTURE_2D,signTex[bridgeN%HADITHS.length]);gl.uniform3f(sprP.u.at,0,6.1,bz+1.45);gl.uniform2f(sprP.u.size,14.4,3.6);gl.uniform1f(sprP.u.flip,1);gl.drawArrays(gl.TRIANGLES,0,6)}
 /* rabbits stay behind the guard rail, hopping in place */
 function drawRabbits(){gl.useProgram(sprP.p);attribs(sprP);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.vertexAttribPointer(sprP.a.p,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(sprP.a.t,2,gl.FLOAT,false,20,12);gl.uniformMatrix4fv(sprP.u.vp,false,vpM);
  for(const b of RABBITS){const z=14-((b.z-scroll)%418+418)%418,hopY=.12+Math.max(0,Math.sin(time*3+b.ph))*.4;gl.bindTexture(gl.TEXTURE_2D,rabbitTex[b.k]);gl.uniform3f(sprP.u.at,b.x,hopY,z);gl.uniform2f(sprP.u.size,b.h*.5,b.h);gl.uniform1f(sprP.u.flip,b.x>0?-1:1);gl.drawArrays(gl.TRIANGLES,0,6)}}
+
+/* ---------- overpasses with hadiths about prayer ---------- */
+const HADITHS=[
+ ['الصَّلَاةُ قُرْبَانُ كُلِّ تَقِيٍّ','نماز مایهٔ نزدیکی هر پرهیزگاری به خداست.','امام علی (ع) · نهج‌البلاغه، حکمت ۱۳۶'],
+ ['وَجُعِلَ قُرَّةُ عَيْنِي فِي الصَّلَاةِ','روشنی چشم من در نماز قرار داده شده است.','پیامبر اکرم (ص) · سنن نسائی، ۳۹۳۹'],
+ ['صَلُّوا كَمَا رَأَيْتُمُونِي أُصَلِّي','نماز بخوانید همان‌گونه که دیدید من نماز می‌خوانم.','پیامبر اکرم (ص) · صحیح بخاری، ۶۳۱'],
+ ['إِنَّ شَفَاعَتَنَا لَنْ تَنَالَ مُسْتَخِفًّا بِالصَّلَاةِ','شفاعت ما به کسی که نماز را سبک بشمارد نمی‌رسد.','امام صادق (ع) · مستدرک‌الوسائل، ج ۳، ص ۲۵']];
+const signTex=HADITHS.map(()=>gl.createTexture());
+function paintSigns(){HADITHS.forEach(([ar,fa,src],i)=>{const c=document.createElement('canvas');c.width=1024;c.height=256;const g=c.getContext('2d');
+ g.fillStyle='#0b6a45';g.fillRect(0,0,1024,256);g.strokeStyle='#f4ecc8';g.lineWidth=10;g.strokeRect(9,9,1006,238);g.direction='rtl';g.textAlign='center';g.textBaseline='middle';
+ const line=(t,y,px,col,wt)=>{g.font=`${wt} ${px}px Vazirmatn,Tahoma,sans-serif`;g.fillStyle=col;g.fillText(t,512,y,960)};
+ line(ar,74,66,'#ffe9a8',700);line(fa,160,47,'#ffffff',700);line(src,217,28,'#d5ecdf',400);
+ gl.bindTexture(gl.TEXTURE_2D,signTex[i]);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)})}
+paintSigns();if(document.fonts){Promise.all([document.fonts.load('700 40px Vazirmatn'),document.fonts.load('400 20px Vazirmatn')]).then(paintSigns,()=>{})}
 
 /* ---------- mesh building ---------- */
 class Mesh{
@@ -283,6 +305,8 @@ function mountain(m,x,z,r,h,seed){const S=14,L=7,P=(i,j)=>{const a=(i%S)/S*6.283
  for(let i=0;i<S;i++)for(let j=0;j<L;j++){const c=j>=L-2?[.93,.95,.98,0]:j>=3?[.38,.36,.35,0]:[.21,.31,.18,0];m.tri(P(i,j),P(i+1,j),P(i+1,j+1),c);m.tri(P(i,j),P(i+1,j+1),P(i,j+1),c)}}
 const mountains=mk(m=>{for(let i=0;i<9;i++)for(const s of[-1,1]){const z=-950+i*95+((i*53+s*17)%40);mountain(m,s*(270+((i*97)%170)),z,150+(i*31%60),75+((i*67+s*29)%90),i*2.1+s)}
  for(let i=-3;i<=3;i++)mountain(m,i*170+30,-1000-Math.abs(i%2)*60,170,90+((i+5)*47%100),i*4.3)});
+const bridgeM=mk(m=>{const C0=[.62,.6,.56,0],C1=[.46,.45,.43,0];for(const x0 of[-10.6,10.6]){m.box(x0,3.8,0,1.3,7.6,2.2,C0);m.box(x0,.4,0,1.8,.8,2.8,C1);m.box(x0*1.55,3.4,-.2,9,6.8,1.8,C1)}
+ m.box(0,8.1,-.4,31,1.1,3.4,C0);m.box(0,7.45,-.4,22,.25,3,C1);m.box(0,9.35,1.2,31,.12,.12,[.5,.55,.6,.5]);for(let x0=-15;x0<=15;x0+=2)m.box(x0,8.95,1.2,.1,.8,.1,[.5,.55,.6,.5])});
 const cube=mk(m=>m.box(0,0,0,1,1,1,[1,1,1,1]));
 const RL=16,RH=1.5;
 const rampM=mk(m=>{const W=7.7,N=14;for(let i=0;i<N;i++){const x0=-W+i*2*W/N,x1=x0+2*W/N,c=i%2?[.95,.7,.05,.15]:[.06,.06,.07,.15];
@@ -309,13 +333,13 @@ const keys={};
 let Q=0,qT=0,qN=0,startWall=0;
 const F={eng:true,light:false,wipe:false,hand:false,rev:false,l:false,r:false,haz:false,fan:false,pause:false};
 let axis=0,wheelHeld=false,driveT=0,flash=0,wipeT=0,blinkOn=false,wasBlink=false,fan=null;
-let jump=null,camIn=false,py=0,pvy=0,air=0,steerA=0,ramp=null,nextRamp=500;
+let bridgeS=200,bridgeN=0,readT=0,jump=null,camIn=false,py=0,pvy=0,air=0,steerA=0,ramp=null,nextRamp=500;
 try{camIn=localStorage.getItem('cr1900cam')==='1';car=clamp(+localStorage.getItem('cr1900car')||0,0,3)|0}catch(e){}
 function pickCar(i){car=i;playerMesh=playerMeshes[i];document.querySelectorAll('[data-car]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.car===i)));try{localStorage.setItem('cr1900car',i)}catch(e){}}
 try{best=+localStorage.getItem('cr1900best')||0}catch(e){}
 $('best').textContent=best;
 function syncF(){for(const[id,k]of[['fEng','eng'],['fLight','light'],['fWipe','wipe'],['fHand','hand'],['fRev','rev'],['fL','l'],['fR','r'],['fHaz','haz'],['fFan','fan'],['fPause','pause']])$(id).setAttribute('aria-pressed',F[k]);$('fPause').textContent=F.pause?'ادامه':'توقف'}
-function reset(){Object.assign(F,{eng:true,hand:false,rev:false,l:false,r:false,haz:false,pause:false});syncF();axis=0;driveT=0;flash=0;v=0;vis=0;x=1.8;vx=0;dist=0;hp=100;nitro=100;scroll=0;shake=0;slow=0;crashT=0;inv=2;hit1900=false;cars=[];debris=[];parts=[];nextRow=0;py=pvy=air=steerA=0;ramp=null;nextRamp=500;jump=null;
+function reset(){Object.assign(F,{eng:true,hand:false,rev:false,l:false,r:false,haz:false,pause:false});syncF();axis=0;driveT=0;flash=0;v=0;vis=0;x=1.8;vx=0;dist=0;hp=100;nitro=100;scroll=0;shake=0;slow=0;crashT=0;inv=2;hit1900=false;cars=[];debris=[];parts=[];nextRow=0;py=pvy=air=steerA=0;ramp=null;nextRamp=500;jump=null;bridgeS=200;bridgeN=0;readT=0;$('hadith').hidden=true;$('app').classList.remove('reading');
  body={y:0,z:0,ry:0,rx:0,rz:0,vx:0,vy:0,vz:0,wy:0,wx:0,wz:0};playerMesh.data.set(pristines[car]);gl.bindBuffer(gl.ARRAY_BUFFER,playerMesh.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,playerMesh.data)}
 function banner(t,s=2.4){$('banner').textContent=t;$('banner').style.opacity=1;bannerT=s}
 
@@ -382,7 +406,7 @@ function spawnRow(){const lanes=[-5.4,-1.8,1.8,5.4].sort(()=>Math.random()-.5),n
 
 /* ---------- update ---------- */
 /* above 1000 km/h the ramp starts this sequence: warning, bail out, parachute, car explodes */
-function startJump(){axis=0;S='jump';cars=[];air=0;keys.horn=false;
+function startJump(){axis=0;bridgeS=scroll+1600;S='jump';cars=[];air=0;keys.horn=false;
  jump={t:0,entry:Math.round(v),speed:vis,vy:15,z:0,rx:.16,beep:0,ejected:false,open:false,boom:false,done:0,man:{x,y:0,z:0,vx:0,vy:0,spin:0}};
  banner('هشدار! خودرو پس از فرود منفجر می‌شود',3);burst(.8,'bandpass',500,.9,0,2600);console.log('CR_JUMP')}
 function jumpUpdate(dt){const J=jump,M=J.man;J.t+=dt;
@@ -402,7 +426,15 @@ function jumpUpdate(dt){const J=jump,M=J.man;J.t+=dt;
   shards(x,1,J.z,110,CARS[car].tint);sparks(x,.8,J.z,150);explode(x,.6,J.z);banner('انفجار!',1.4)}
  if(J.boom&&Math.random()<dt*35)puff([x+R(-1.4,1.4),R(.4,1.4),J.z+R(-1.6,1.6)],[R(-.4,.4),R(2,4.5),vis],Math.random()<.5?[1,.45,.05,.9]:[.09,.09,.1,.65],R(1,2),R(.7,1.8),0,2);
  if(J.boom&&J.done>1.6){S='over';$('over').hidden=false;$('over').querySelector('h1').textContent='پرش موفق!';$('result').textContent=`سرعت پرش ${J.entry} کیلومتر. راننده با چتر سالم فرود آمد و ماشین منفجر شد.`;$('again').focus()}}
+/* show the text early and keep it long enough to read, whatever the speed */
+function bridgeTick(real){const d=bridgeS-scroll;
+ if(d<-40){bridgeS+=900;bridgeN++}
+ if(S==='drive'&&d<170&&d>0&&readT<=0&&$('hadith').dataset.n!==String(bridgeN)){const h=HADITHS[bridgeN%HADITHS.length],el=$('hadith');el.dataset.n=bridgeN;el.children[0].textContent=h[0];el.children[1].textContent=h[1];el.children[2].textContent=h[2];el.hidden=false;$('app').classList.add('reading');readT=7;console.log('CR_BRIDGE')}
+ /* step aside while the sign itself can be read */
+ $('hadith').style.visibility=d>0&&d<75&&Math.abs(vis)<60?'hidden':'';
+ if(readT>0){readT-=real;if(readT<=0||S==='crash'||S==='over'){readT=0;$('hadith').hidden=true;$('app').classList.remove('reading')}}}
 function update(dt,real){
+ if(S==='starting'&&!bridgeN)$('hadith').dataset.n='';
  if(S==='starting'&&performance.now()-startWall>1900){S='drive';console.log('CR_DRIVE');banner('برو!',1)}
  if(S==='drive'){
   inv-=dt;const boost=F.eng&&!F.rev&&!F.hand&&keys.nitro&&nitro>0&&v<2000;
@@ -417,7 +449,7 @@ function update(dt,real){
   if(v>=1900&&!hit1900){hit1900=true;banner('۱۹۰۰! داری پرواز می‌کنی',3);tone(300,1800,.9,.25,0,'sawtooth');burst(1.5,'bandpass',300,1,0,4000)}
   if(v<1750)hit1900=false;
   /* ramp and jump */
-  if(!ramp){nextRamp-=vis*dt;if(vis>40&&nextRamp<=0){ramp={z:-650};banner('سکوی پرش جلوتر! بالای ۱۰۰۰ می‌پری',1.6)}}
+  if(!ramp){nextRamp-=vis*dt;const bd=bridgeS-scroll;if(vis>40&&nextRamp<=0&&(bd>800||bd<-10)){if(bd<1200)bridgeS=scroll+1200;ramp={z:-650};banner('سکوی پرش جلوتر! بالای ۱۰۰۰ می‌پری',1.6)}}
   if(ramp){const lip=ramp.z-RL/2;ramp.z+=vis*dt;const now=ramp.z-RL/2;
    if(!air&&lip<0&&now>=0){if(v>1000){py=RH;startJump();return}else{air=.001;py=RH;pvy=0;if(v>100)banner('برای پرش باید بالای ۱۰۰۰ باشی',1.4)}}
    if(ramp.z>40){ramp=null;nextRamp=R(1500,2300)}}
@@ -449,6 +481,7 @@ function update(dt,real){
   else if(!c.passed&&c.z>0){c.passed=true;if(Math.abs(x-c.x)<lx+1.4&&vis>70){burst(.35,'bandpass',1400,.7,0,250);nitro=Math.min(100,nitro+12);if(v<1850)banner('از بیخ گوشش رد شدی!',.8)}}}
  cars=cars.filter(c=>c.z<60&&c.z>-700);
  flash*=Math.exp(-4*real);
+ bridgeTick(real);
  for(const d of debris){d.v[1]-=16*dt;for(let i=0;i<3;i++)d.p[i]+=d.v[i]*dt;d.p[2]+=vis*dt;d.r[0]+=d.w[0]*dt;d.r[1]+=d.w[1]*dt;if(d.p[1]<d.s*.3){d.p[1]=d.s*.3;d.v[1]*=-.35;d.v[0]*=.7;d.v[2]*=.7;d.w[0]*=.6;d.w[1]*=.6}}
  debris=debris.filter(d=>d.p[2]<40);
  for(const p of parts){p.l-=dt;p.v[1]+=p.g*dt;for(let i=0;i<3;i++)p.p[i]+=p.v[i]*dt;if(S==='crash')p.p[2]+=vis*dt*.5;p.s+=p.gr*dt*.5;if(p.p[1]<.03){p.p[1]=.03;p.v[1]*=-.3}}
@@ -491,12 +524,12 @@ function render(){
  const I=model(0,0,0);
  gl.uniform1f(main.u.fogK,.00085);draw(mountains,I);
  gl.uniform1f(main.u.fogK,.0022);
- draw(ground,I,undefined,2);draw(flat,I,undefined,1);draw(rail,I);if(ramp)draw(rampM,model(0,0,ramp.z));
+ draw(ground,I,undefined,2);draw(flat,I,undefined,1);draw(rail,I);if(ramp)draw(rampM,model(0,0,ramp.z));{const bz=scroll-bridgeS;if(bz>-800&&bz<40)draw(bridgeM,model(0,0,bz))}
  for(let i=0;i<100;i++){const z=20-((i*8-scroll)%800+800)%800;for(const s of[-8.78,8.78])draw(post,model(s,0,z))}
  for(let i=0;i<12;i++){const z=25-((i*60-scroll)%720+720)%720;draw(lamp,model(9.6,0,z));draw(lamp,model(-9.6,0,z,Math.PI))}
  for(let i=0;i<(Q?0:3);i++){draw(grass,model(0,0,30-((i*80-scroll)%240+240)%240))}
  for(let n=0;n<scenery.length;n+=Q>1?3:1){const o=scenery[n];const z=30-((o.z-scroll)%SPAN+SPAN)%SPAN;draw(o.mesh,model(o.x,0,z,o.ry,0,0,o.s))}
- drawRabbits();gl.useProgram(main.p);attribs(main);bound=null;
+ drawRabbits();drawSign();gl.useProgram(main.p);attribs(main);bound=null;
  /* soft shadows */
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
  const sh_=(inside||jump?[]:[{p:[x,.03,0],hw:1.25,hl:2.8,ry:body.ry}]).concat(cars.map(c=>({p:[c.x,.03,c.z],hw:c.hw+.3,hl:c.hl+.35,ry:c.ry})));
