@@ -49,8 +49,8 @@ func _ready() -> void:
 	jet.name = "JetPursuitController"
 	jet.car = car
 	level.add_child(jet)
-	if world.city:
-		car.straight_length = world.city.length
+	if world.city or world.speedway:
+		car.straight_length = world.city.length if world.city else world.roads[0].length()
 		car.wrapped.connect(func() -> void:
 			skid_marks.clear()
 			camera.snap())
