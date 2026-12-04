@@ -26,6 +26,95 @@ func _ready() -> void:
 	instance.material_override = DistantMaterial.create(0.07)
 	add_child(instance)
 
+	_add_architecture_lighting()
+	_add_beacons()
+
+
+var _beacons: Array[MeshInstance3D] = []
+var _beacon_lights: Array[OmniLight3D] = []
+var _beacon_clock := 0.0
+
+
+func _process(delta: float) -> void:
+	_beacon_clock += delta
+	var active := fposmod(_beacon_clock, 1.4) < 0.72
+	for beacon in _beacons:
+		beacon.visible = active
+	for lamp in _beacon_lights:
+		lamp.light_energy = 0.9 if active else 0.04
+
+
+## Warm architectural strips and illuminated windows make the crown readable at dusk/night.
+func _add_architecture_lighting() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gold := Color(1.0, 0.58, 0.20)
+	# Thin light bands around the shaft at regular intervals.
+	for y: float in [42.0, 78.0, 114.0, 150.0, 186.0, 222.0]:
+		var t := (y - 23.0) / 220.0
+		var radius := lerpf(13.5, 9.6, t)
+		MeshFactory.frustum(tool, y, radius + 0.18, y + 0.55, radius + 0.18, 32, gold, false)
+	# Warm horizontal bands around the observation floors.
+	for band: Array in [[284.2, 30.0], [292.0, 27.5], [300.0, 22.8], [308.5, 17.0]]:
+		var y: float = band[0]
+		var radius: float = band[1]
+		MeshFactory.frustum(tool, y, radius, y + 0.65, radius, 32, gold, false)
+	# Narrow vertical illuminated window strips around the crown.
+	for i in 16:
+		var angle := TAU * i / 16.0
+		var outward := Vector3(cos(angle), 0.0, sin(angle))
+		var across := Vector3(-sin(angle), 0.0, cos(angle))
+		var low := outward * 23.4 + Vector3.UP * 286.0
+		var high := outward * 17.2 + Vector3.UP * 306.0
+		MeshFactory.bar(tool, low - across * 0.45, high - across * 0.3, 0.75, outward, Color(1.0, 0.72, 0.36))
+	var instance := MeshInstance3D.new()
+	instance.name = "MiladArchitecturalLights"
+	instance.mesh = tool.commit()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = gold
+	material.emission_enabled = true
+	material.emission = gold
+	material.emission_energy_multiplier = 1.35
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+
+
+## Aviation warning beacons on the antenna, with a soft red glow.
+func _add_beacons() -> void:
+	var red := Color(1.0, 0.035, 0.018)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = red
+	material.emission_enabled = true
+	material.emission = red
+	material.emission_energy_multiplier = 3.0
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for y: float in [330.0, 376.0, 404.0, 420.0, 433.5]:
+		var beacon := MeshInstance3D.new()
+		beacon.name = "AviationBeacon"
+		var sphere := SphereMesh.new()
+		sphere.radius = 1.15 if y < 400.0 else 0.9
+		sphere.height = sphere.radius * 2.0
+		sphere.radial_segments = 10
+		sphere.rings = 5
+		beacon.mesh = sphere
+		beacon.material_override = material
+		beacon.position = Vector3(0.0, y, 0.0)
+		beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(beacon)
+		_beacons.append(beacon)
+	for y: float in [330.0, 376.0, 420.0]:
+		var lamp := OmniLight3D.new()
+		lamp.name = "MiladBeaconGlow"
+		lamp.position = Vector3(0.0, y, 0.0)
+		lamp.light_color = red
+		lamp.light_energy = 0.9
+		lamp.omni_range = 85.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+		_beacon_lights.append(lamp)
+
 
 func _ring(radius: float, y: float, i: float, count: int) -> Vector3:
 	var angle := TAU * i / count
