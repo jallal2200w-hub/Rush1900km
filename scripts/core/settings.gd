@@ -15,6 +15,8 @@ var camera_distance: float = 1.0
 ## True: view from inside the car. False: camera behind the car.
 var cockpit_view: bool = true
 var sound_on: bool = true
+## Paint selected in the garage.
+var car_paint_color: Color = Color(0.018, 0.12, 0.32, 1.0)
 
 var save_path: String = SAVE_PATH
 
@@ -32,6 +34,7 @@ func load_settings() -> void:
 	camera_distance = clampf(float(config.get_value("camera", "distance", camera_distance)), 0.8, 1.4)
 	cockpit_view = bool(config.get_value("camera", "cockpit", cockpit_view))
 	sound_on = bool(config.get_value("audio", "sound", sound_on))
+	car_paint_color = config.get_value("vehicle", "paint_color", car_paint_color)
 
 
 func save_settings() -> void:
@@ -41,6 +44,7 @@ func save_settings() -> void:
 	config.set_value("camera", "distance", camera_distance)
 	config.set_value("camera", "cockpit", cockpit_view)
 	config.set_value("audio", "sound", sound_on)
+	config.set_value("vehicle", "paint_color", car_paint_color)
 	var error := config.save(save_path)
 	if error != OK:
 		push_warning("Could not save settings: %s" % error_string(error))
