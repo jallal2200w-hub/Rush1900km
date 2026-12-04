@@ -80,7 +80,7 @@ wait_for_quick() {
 adb shell input tap "$X" "$Y"
 if ! wait_for_quick "[CarRush] game ready"; then
 	LAYOUT=$(grep -F "[CarRush] at start " "$OUT/logcat.txt" | tail -1)
-	read -r WINDOW_W WINDOW_H VIEW_W VIEW_H < <(python3 -c 'import re,sys; m=re.search(r"window \\(([0-9]+), ([0-9]+)\\), view \\(([0-9.]+), ([0-9.]+)\\)", sys.argv[1]); print(*(m.groups() if m else ["","","",""]))' "$LAYOUT")
+	read -r WINDOW_W WINDOW_H VIEW_W VIEW_H < <(python3 -c 'import re,sys; m=re.search(r"window \(([0-9]+), ([0-9]+)\), view \(([0-9.]+), ([0-9.]+)\)", sys.argv[1]); print(*(m.groups() if m else ["","","",""]))' "$LAYOUT")
 	if [ -n "${VIEW_W:-}" ] && [ -n "${WINDOW_W:-}" ]; then
 		TX=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * float(sys.argv[3]) / int(sys.argv[2])))' "$X" "$WINDOW_W" "$VIEW_W")
 		TY=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * float(sys.argv[3]) / int(sys.argv[2])))' "$Y" "$WINDOW_H" "$VIEW_H")
