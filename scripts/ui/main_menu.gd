@@ -9,6 +9,7 @@ var world: World
 var car: CarController
 var camera: Camera3D
 var start_button: Button
+var speedway_button: Button
 var garage_button: Button
 var settings_button: Button
 var quit_button: Button
@@ -68,10 +69,15 @@ func _build_ui() -> void:
 	_main_panel.add_child(column)
 	column.add_child(UiStyle.label("CAR RUSH", 58, Color.WHITE, true))
 	column.add_child(UiStyle.label("۱۹۰۰ کیلومتر", 44, UiStyle.WARM, true))
-	column.add_child(UiStyle.label("بزرگراه همت، تهران • تا ۱۹۰۰ کیلومتر بر ساعت", 22, Color(0.68, 0.84, 1.0)))
-	start_button = UiStyle.button("شروع رانندگی", true)
-	start_button.pressed.connect(start_game)
+	column.add_child(UiStyle.label("مسیر رانندگی را انتخاب کن", 24, Color(0.68, 0.84, 1.0)))
+	start_button = UiStyle.button("تهران پرترافیک", true)
+	start_button.pressed.connect(start_game.bind("res://data/maps/active_map.json"))
 	column.add_child(start_button)
+	column.add_child(UiStyle.label("خودروهای دیگر • سبقت • برج میلاد", 18, Color(0.68, 0.84, 1.0)))
+	speedway_button = UiStyle.button("آزادراه سرعت ۱۹۰۰")
+	speedway_button.pressed.connect(start_game.bind("res://data/maps/speedway.json"))
+	column.add_child(speedway_button)
+	column.add_child(UiStyle.label("جاده خلوت • بدون ترافیک • تعقیب جت و هلی‌کوپتر", 18, Color(1.0, 0.72, 0.38)))
 	garage_button = UiStyle.button("گاراژ و انتخاب رنگ")
 	garage_button.pressed.connect(open_garage)
 	column.add_child(garage_button)
@@ -116,10 +122,13 @@ func _report_layout() -> void:
 	print("[CarRush] main menu ready")
 
 
-func start_game() -> void:
+func start_game(map_config_path: String = "") -> void:
 	if _starting:
 		return
 	_starting = true
+	if not map_config_path.is_empty():
+		Settings.selected_map_config = map_config_path
+		Settings.save_settings()
 	_loading.show()
 	await get_tree().process_frame
 	await get_tree().process_frame
