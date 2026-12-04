@@ -8,6 +8,8 @@ const STOP_SPEED_KMH := 4.0
 const STOP_SECONDS := 2.0
 const FOLLOW_DISTANCE := 14.0
 const SIREN_RATE := 22050
+const HELICOPTER_DELAY := 6.0
+const HELICOPTER_HEIGHT := 12.0
 
 var car: CarController
 var hud: Hud
@@ -20,6 +22,10 @@ var _red_light: MeshInstance3D
 var _blue_light: MeshInstance3D
 var _siren: AudioStreamPlayer3D
 var _blink_seconds := 0.0
+var _helicopter_seconds := 0.0
+var _helicopter_visual: Node3D
+var _main_rotor: Node3D
+var _tail_rotor: Node3D
 
 
 func update_from_player(delta: float) -> void:
@@ -49,6 +55,13 @@ func update_from_player(delta: float) -> void:
 		return
 	_follow_player(delta)
 	_animate_lights(delta)
+	_helicopter_seconds += delta
+	if _helicopter_seconds >= HELICOPTER_DELAY:
+		if _helicopter_visual == null:
+			_build_helicopter()
+		else:
+			_helicopter_visual.visible = true
+		_follow_helicopter(delta)
 	if _siren:
 		_siren.stream_paused = not Settings.sound_on
 
@@ -56,6 +69,7 @@ func update_from_player(delta: float) -> void:
 func _start_pursuit() -> void:
 	active = true
 	_stop_seconds = 0.0
+	_helicopter_seconds = 0.0
 	_build_police_car()
 	hud.show_police_alert("پلیس: لطفاً سرعت را کم کنید و توقف کنید", true)
 	if _siren and Settings.sound_on:
@@ -71,6 +85,9 @@ func _end_pursuit() -> void:
 		_police_visual.visible = false
 	if _siren:
 		_siren.stop()
+	if _helicopter_visual:
+		_helicopter_visual.visible = false
+	_helicopter_seconds = 0.0
 	hud.show_police_alert("آفرین! با توقف، تعقیب پایان یافت", true)
 	_clear_message_seconds = 4.0
 	print("[CarRush] police pursuit cleared")
@@ -170,6 +187,86 @@ func _animate_lights(delta: float) -> void:
 		_red_light.visible = red_on
 	if _blue_light:
 		_blue_light.visible = not red_on
+
+
+
+func _build_helicopter() -> void:
+	_helicopter_visual = Node3D.new()
+	_helicopter_visual.name = "PoliceHelicopter"
+	add_child(_helicopter_visual)
+	var body := _material(Color(0.055, 0.12, 0.19), 0.55)
+	var glass := _material(Color(0.015, 0.12, 0.19), 0.25)
+	var metal := _material(Color(0.28, 0.34, 0.39), 0.8)
+	var rotor := _material(Color(0.035, 0.045, 0.055), 0.35)
+	var red := _material(Color(1.0, 0.02, 0.015), 0.1)
+	red.emission_enabled = true
+	red.emission = Color(1.0, 0.01, 0.005)
+	red.emission_energy_multiplier = 2.5
+	var blue := _material(Color(0.015, 0.12, 1.0), 0.1)
+	blue.emission_enabled = true
+	blue.emission = Color(0.01, 0.1, 1.0)
+	blue.emission_energy_multiplier = 2.5
+
+	# Rounded helicopter fuselage and cockpit glazing.
+	_sphere(_helicopter_visual, 0.82, Vector3(0, 0.0, 0.0), body, Vector3(1.0, 0.88, 1.65))
+	_sphere(_helicopter_visual, 0.61, Vector3(0, 0.12, -0.83), glass, Vector3(1.0, 0.82, 0.92))
+	_box(_helicopter_visual, Vector3(0.12, 0.1, 2.8), Vector3(0, 0.1, 2.05), metal)
+	_box(_helicopter_visual, Vector3(0.12, 0.78, 0.55), Vector3(0, 0.35, 3.25), body)
+	_box(_helicopter_visual, Vector3(2.0, 0.09, 0.12), Vector3(0, -0.72, 0.1), metal)
+	_box(_helicopter_visual, Vector3(0.1, 0.08, 1.5), Vector3(-0.88, -0.72, 0.0), metal)
+	_box(_helicopter_visual, Vector3(0.1, 0.08, 1.5), Vector3(0.88, -0.72, 0.0), metal)
+	_box(_helicopter_visual, Vector3(0.24, 0.12, 0.24), Vector3(0, 0.88, 0), metal)
+
+	# Spinning main rotor and tail rotor.
+	_main_rotor = Node3D.new()
+	_main_rotor.position = Vector3(0, 0.98, 0)
+	_helicopter_visual.add_child(_main_rotor)
+	_box(_main_rotor, Vector3(8.0, 0.07, 0.22), Vector3.ZERO, rotor)
+	_box(_main_rotor, Vector3(0.22, 0.07, 8.0), Vector3.ZERO, rotor)
+	_tail_rotor = Node3D.new()
+	_tail_rotor.position = Vector3(0, 0.38, 3.38)
+	_helicopter_visual.add_child(_tail_rotor)
+	_box(_tail_rotor, Vector3(1.35, 0.09, 0.12), Vector3.ZERO, rotor)
+	_box(_tail_rotor, Vector3(0.12, 0.09, 1.35), Vector3.ZERO, rotor)
+	_box(_helicopter_visual, Vector3(0.16, 0.14, 0.16), Vector3(-0.72, 0.42, 0.0), red)
+	_box(_helicopter_visual, Vector3(0.16, 0.14, 0.16), Vector3(0.72, 0.42, 0.0), blue)
+	var spotlight := SpotLight3D.new()
+	spotlight.name = "SearchLight"
+	spotlight.position = Vector3(0, -0.45, -0.2)
+	spotlight.rotation.x = PI * 0.5
+	spotlight.light_color = Color(0.78, 0.88, 1.0)
+	spotlight.light_energy = 1.8
+	spotlight.spot_range = 28.0
+	spotlight.spot_angle = 32.0
+	_helicopter_visual.add_child(spotlight)
+	_follow_helicopter(0.0)
+	print("[CarRush] police helicopter deployed")
+
+
+func _follow_helicopter(delta: float) -> void:
+	if _helicopter_visual == null or car == null:
+		return
+	var forward := car.forward_direction()
+	var target := car.global_position - forward * 5.0 + Vector3.UP * HELICOPTER_HEIGHT
+	_helicopter_visual.global_position = _helicopter_visual.global_position.lerp(target, 1.0 - exp(-1.8 * delta)) if delta > 0.0 else target
+	_helicopter_visual.look_at(_helicopter_visual.global_position + forward, Vector3.UP)
+	if _main_rotor:
+		_main_rotor.rotate_y(delta * 28.0)
+	if _tail_rotor:
+		_tail_rotor.rotate_z(delta * 35.0)
+
+
+func _sphere(parent: Node3D, radius: float, at: Vector3, material: Material, scale: Vector3) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = at
+	instance.scale = scale
+	parent.add_child(instance)
+	return instance
 
 
 func _box(parent: Node3D, dimensions: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
