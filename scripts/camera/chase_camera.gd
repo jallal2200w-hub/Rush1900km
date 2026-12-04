@@ -15,6 +15,7 @@ var cockpit := false:
 		near = 0.5 if value else 1.0
 		if target:
 			target.visual.visible = not value
+			target.cockpit_interior.visible = value
 			snap()
 var _heading := Vector3.FORWARD
 
@@ -28,6 +29,8 @@ func _ready() -> void:
 
 func follow(car: CarController) -> void:
 	target = car
+	target.visual.visible = not cockpit
+	target.cockpit_interior.visible = cockpit
 	snap()
 
 
