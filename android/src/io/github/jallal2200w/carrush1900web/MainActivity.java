@@ -40,6 +40,12 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
         if (focused) {
+            // Where the game starts on screen (display cutouts shift it); read by tools/smoke.sh.
+            web.postDelayed(() -> {
+                int[] at = new int[2];
+                web.getLocationOnScreen(at);
+                Log.i("CarRush", "VIEW_ORIGIN " + at[0] + " " + at[1]);
+            }, 1000);
             web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
