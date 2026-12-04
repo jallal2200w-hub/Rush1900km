@@ -29,12 +29,17 @@ var _last_acceleration := 0.0
 var _yaw_rate := 0.0
 
 @onready var visual: CarVisual = $Visual
+var cockpit_interior: CockpitInterior
 
 
 func _ready() -> void:
 	if spec == null:
 		spec = CarSpec.new()
 	visual.build(appearance if appearance else CarAppearance.new())
+	cockpit_interior = CockpitInterior.new()
+	cockpit_interior.name = "CockpitInterior"
+	add_child(cockpit_interior)
+	cockpit_interior.visible = false
 
 
 func speed_kmh() -> float:
@@ -162,3 +167,5 @@ func teleport(target: Transform3D) -> void:
 func _process(delta: float) -> void:
 	visual.animate(delta, speed, deg_to_rad(current_steer_degrees()), braking,
 		_yaw_rate * speed, _last_acceleration)
+	if is_instance_valid(cockpit_interior):
+		cockpit_interior.steering = steering
