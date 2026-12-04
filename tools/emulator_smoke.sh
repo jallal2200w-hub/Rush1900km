@@ -53,7 +53,7 @@ wait_for "[CarRush] main menu ready"
 # this harmless tap lands on the empty road area to the left of the menu.
 read -r DEVICE_W DEVICE_H < <(adb shell wm size | sed -nE 's/.*Physical size: ([0-9]+)x([0-9]+).*/\1 \2/p')
 if [ -n "${DEVICE_W:-}" ] && [ -n "${DEVICE_H:-}" ]; then
-	WAIT_X=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * 0.36))' "$DEVICE_W")
+	WAIT_X=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * 0.50))' "$DEVICE_W")
 	WAIT_Y=$(python3 -c 'import sys; print(round(int(sys.argv[1]) * 0.62))' "$DEVICE_H")
 	adb shell input tap "$WAIT_X" "$WAIT_Y"
 	sleep 3
