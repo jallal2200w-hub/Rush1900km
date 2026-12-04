@@ -712,7 +712,7 @@ press('fPause',()=>{F.pause=!F.pause;if(F.pause)for(const k in keys)keys[k]=fals
  el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id)}catch(_){}start=ang(e);base=axis});
  el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let d=ang(e)-start;d=Math.atan2(Math.sin(d),Math.cos(d));axis=clamp(base+d/1.2,-1,1)});
  for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,()=>{id=null;axis=0})}
-function begin(){if(ac&&fan)fan.setTargetAtTime(0,ac.currentTime,.1);F.fan=false;initAudio();reset();$('app').classList.remove('menu');$('start').hidden=true;$('over').hidden=true;S='starting';startT=time;startWall=performance.now();starterSound();banner('استارت…',1.8);if(document.activeElement)document.activeElement.blur()}
+function begin(){if(ac&&fan)fan.setTargetAtTime(0,ac.currentTime,.1);F.fan=false;initAudio();reset();$('app').classList.remove('menu');$('start').hidden=true;$('over').hidden=true;S='starting';startT=time;startWall=performance.now();starterSound();banner('استارت…',1.8);console.log('CR_START');if(document.activeElement)document.activeElement.blur()}
 $('go').onclick=begin;$('again').onclick=begin;
 $('snd').onclick=e=>{muted=!muted;if(out)out.master.gain.value=muted?0:.8;$('snd').textContent=muted?'صدا: خاموش':'صدا: روشن';e.currentTarget.blur()};
 $('full').onclick=e=>{const el=$('app');try{const p=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen();if(p&&p.catch)p.catch(()=>banner('تمام‌صفحه اینجا در دسترس نیست',1.5))}catch(_){banner('تمام‌صفحه اینجا در دسترس نیست',1.5)}e.currentTarget.blur()};
@@ -722,4 +722,5 @@ requestAnimationFrame(frame);
 setTimeout(function ready(){const b=$('go').getBoundingClientRect(),c=$('cam').getBoundingClientRect(),d=window.devicePixelRatio,m=r=>Math.round((r.x+r.width/2)*d)+' '+Math.round((r.y+r.height/2)*d);
  if(innerWidth>300&&b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight)console.log('CR_READY '+m(b)+' view '+innerWidth+'x'+innerHeight+' cam '+m(c));
  else{console.log('CR_WAIT view '+innerWidth+'x'+innerHeight+' button '+Math.round(b.left)+','+Math.round(b.top));setTimeout(ready,1000)}},2500);
+setInterval(()=>console.log('CR_HB state '+S+' time '+time.toFixed(1)+' q '+Q+' lost '+gl.isContextLost()),5000);
 </script>

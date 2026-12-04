@@ -3,7 +3,7 @@
 set -euo pipefail
 pkg=io.github.jallal2200w.carrush1900web
 mkdir -p build/emulator
-dump() { adb logcat -d > build/emulator/logcat.txt; grep -E "CarRush|AndroidRuntime|chromium.*(ERROR|crash)" build/emulator/logcat.txt | tail -30 || true; }
+dump() { adb logcat -d > build/emulator/logcat.txt; grep -E "CarRush|AndroidRuntime|chromium|cr_|RenderProcess|ANR in|lowmemory" build/emulator/logcat.txt | tail -60 || true; }
 trap 'adb exec-out screencap -p > build/emulator/last.png || true; dump' EXIT
 waitlog() { for _ in $(seq 90); do adb logcat -d -s CarRush:I | grep -q "$1" && return 0; sleep 2; done; echo "::error::$1 not logged"; return 1; }
 adb install -r build/CarRushSedan.apk
