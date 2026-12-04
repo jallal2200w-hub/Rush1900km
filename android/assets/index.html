@@ -407,5 +407,8 @@ $('snd').onclick=e=>{muted=!muted;if(out)out.master.gain.value=muted?0:.8;$('snd
 $('full').onclick=e=>{const el=$('app');try{const p=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen();if(p&&p.catch)p.catch(()=>banner('تمام‌صفحه اینجا در دسترس نیست',1.5))}catch(_){banner('تمام‌صفحه اینجا در دسترس نیست',1.5)}e.currentTarget.blur()};
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 requestAnimationFrame(frame);
-requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('go').getBoundingClientRect(),d=window.devicePixelRatio;console.log('CR_READY '+Math.round((b.x+b.width/2)*d)+' '+Math.round((b.y+b.height/2)*d))}));
+/* report readiness only once the screen has its final size (used by tools/smoke.sh) */
+setTimeout(function ready(){const b=$('go').getBoundingClientRect(),d=window.devicePixelRatio;
+ if(innerWidth>300&&b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight)console.log('CR_READY '+Math.round((b.x+b.width/2)*d)+' '+Math.round((b.y+b.height/2)*d)+' view '+innerWidth+'x'+innerHeight);
+ else{console.log('CR_WAIT view '+innerWidth+'x'+innerHeight+' button '+Math.round(b.left)+','+Math.round(b.top));setTimeout(ready,1000)}},2500);
 </script>
