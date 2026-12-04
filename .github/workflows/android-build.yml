@@ -1,3 +1,4 @@
+
 name: Android APK
 
 on:
@@ -123,7 +124,7 @@ jobs:
       - name: Export APKs
         run: |
           set -euo pipefail
-          sed -i "s|^version/code=.*|version/code=${GITHUB_RUN_NUMBER}|" export_presets.cfg  # all presets
+          sed -i "s|^version/code=.*|version/code=${GITHUB_RUN_NUMBER}|" export_presets.cfg
           mkdir -p build
           for preset in "Android:build/CarRush1900km.apk" "Android Emulator Test:build/emulator-test.apk"; do
             name="${preset%%:*}"
@@ -217,6 +218,13 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+
+      - name: Reset Android ADB
+        run: |
+          set -euo pipefail
+          adb kill-server || true
+          adb start-server
+          adb version
 
       - name: Smoke test
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
