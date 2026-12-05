@@ -72,6 +72,8 @@ func _physics_process(delta: float) -> void:
 			parachute_visual = null
 	if was_grounded and input.length() > 0.05:
 		_motion_clock += delta * WALK_SPEED * 2.4
+	elif jumping:
+		_motion_clock += delta * (5.0 if parachute_deployed else 9.0)
 	_camera_bump = move_toward(_camera_bump, 0.0, delta * 0.7)
 	_update_camera_motion(delta, input)
 
@@ -89,8 +91,11 @@ func _update_camera_motion(delta: float, input: Vector2) -> void:
 		var bob := sin(_motion_clock * 2.0) * 0.035 * speed_ratio
 		var sway := cos(_motion_clock) * 0.018 * speed_ratio
 		view_camera.position = Vector3(sway, 1.58 + bob - _camera_bump, 0.0)
-		view_camera.rotation.z = lerpf(view_camera.rotation.z, -input.x * 0.035, 1.0 - exp(-8.0 * delta))
-		view_camera.fov = lerpf(view_camera.fov, 78.0 + (5.0 if parachute_deployed else 0.0), 1.0 - exp(-4.0 * delta))
+		var airborne_roll := sin(_motion_clock * 1.7) * (0.025 if jumping else 0.0)
+		var parachute_sway := sin(_motion_clock * 0.8) * (0.035 if parachute_deployed else 0.0)
+		view_camera.rotation.z = lerpf(view_camera.rotation.z, -input.x * 0.035 + airborne_roll, 1.0 - exp(-5.0 * delta))
+		view_camera.rotation.y = lerpf(view_camera.rotation.y, parachute_sway, 1.0 - exp(-3.0 * delta))
+		view_camera.fov = lerpf(view_camera.fov, 78.0 + (7.0 if jumping and not parachute_deployed else 5.0 if parachute_deployed else 0.0), 1.0 - exp(-4.0 * delta))
 	else:
 		_update_camera_pose()
 
