@@ -62,12 +62,38 @@ func _cylinder(parent: Node3D, node_name: String, radius: float, height: float,
 	return instance
 
 
+func _add_box_floor_collider(parent: Node3D, size: Vector3, at: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "WalkableFloor"
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	body.add_child(shape)
+	parent.add_child(body)
+
+
+func _add_cylinder_floor_collider(parent: Node3D, radius: float, height: float, at: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "WalkableFloor"
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = radius
+	cylinder.height = height
+	shape.shape = cylinder
+	shape.position = at
+	body.add_child(shape)
+	parent.add_child(body)
+
+
 func _build_entrance() -> void:
 	var entrance := Node3D.new()
 	entrance.name = "Entrance"
 	add_child(entrance)
 	# The entrance faces the expressway (-X) and has a broad covered approach.
 	_box(entrance, "EntranceSteps", Vector3(12.0, 0.45, 13.0), Vector3(-35.0, 0.0, 0.0), FLOOR)
+	_add_box_floor_collider(entrance, Vector3(12.0, 0.45, 13.0), Vector3(-35.0, 0.0, 0.0))
 	_box(entrance, "EntranceCanopy", Vector3(13.0, 0.55, 11.0), Vector3(-34.0, 8.0, 0.0), BRONZE_COLOR)
 	for side: float in [-1.0, 1.0]:
 		_box(entrance, "EntranceColumn", Vector3(0.9, 7.4, 0.9), Vector3(-29.0, 4.0, side * 4.5), WALL)
@@ -123,6 +149,7 @@ func _build_lobby() -> void:
 	lobby.name = "Lobby"
 	add_child(lobby)
 	_cylinder(lobby, "LobbyFloor", 24.0, 0.55, Vector3(0.0, 1.3, 0.0), FLOOR)
+	_add_cylinder_floor_collider(lobby, 24.0, 0.55, Vector3(0.0, 1.3, 0.0))
 	_cylinder(lobby, "LobbyCenterInlay", 8.0, 0.08, Vector3(0.0, 1.62, 0.0), GOLD)
 	for i in 12:
 		var angle := TAU * float(i) / 12.0
@@ -154,6 +181,7 @@ func _build_elevators() -> void:
 	elevator_cabin.position = Vector3(4.2, 1.8, 0.0)
 	lifts.add_child(elevator_cabin)
 	_box(elevator_cabin, "ElevatorFloor", Vector3(2.35, 0.28, 2.35), Vector3.ZERO, FLOOR)
+	_add_box_floor_collider(elevator_cabin, Vector3(2.35, 0.28, 2.35), Vector3.ZERO)
 	_box(elevator_cabin, "ElevatorCeiling", Vector3(2.35, 0.16, 2.35), Vector3(0.0, 2.35, 0.0), BRONZE_COLOR)
 	_box(elevator_cabin, "ElevatorBackWall", Vector3(0.12, 2.25, 2.35), Vector3(1.12, 1.15, 0.0), BRONZE_COLOR)
 	_box(elevator_cabin, "ElevatorSideWall", Vector3(2.25, 2.25, 0.12), Vector3(0.0, 1.15, -1.12), BRONZE_COLOR)
@@ -197,6 +225,7 @@ func _build_restaurant() -> void:
 	restaurant.position.y = 292.0
 	add_child(restaurant)
 	_cylinder(restaurant, "RestaurantFloor", 22.0, 0.45, Vector3.ZERO, FLOOR)
+	_add_cylinder_floor_collider(restaurant, 22.0, 0.45, Vector3.ZERO)
 	_cylinder(restaurant, "RestaurantCenter", 5.0, 0.08, Vector3(0.0, 0.27, 0.0), GOLD)
 	_add_glass_ring(restaurant, "RestaurantPanoramicGlass", 21.3, 3.8, 1.9)
 	for i in 8:
@@ -217,6 +246,7 @@ func _build_observation_deck() -> void:
 	deck.position.y = 300.5
 	add_child(deck)
 	_cylinder(deck, "ObservationDeckFloor", 16.4, 0.45, Vector3.ZERO, FLOOR)
+	_add_cylinder_floor_collider(deck, 16.4, 0.45, Vector3.ZERO)
 	_add_glass_ring(deck, "PanoramicSafetyGlass", 16.0, 4.0, 1.7)
 	for i in 8:
 		var angle := TAU * float(i) / 8.0
