@@ -292,10 +292,14 @@ func _test_walk_mode() -> void:
 	_game.pedestrian.velocity = Vector3.ZERO
 	await _frames(8)
 	check(_game.pedestrian.is_on_floor(), "player is standing on the observation deck before jumping")
-	check(_game.pedestrian.jump_from_tower(), "player can jump from the observation deck")
+	_touch(0, _center(_game.controls.jump_button), true)
+	_touch(0, _center(_game.controls.jump_button), false)
 	await _frames(1)
-	check(_game.pedestrian.jumping, "jump enters the airborne state")
-	check(_game.pedestrian.deploy_parachute(), "player can deploy the parachute during the jump")
+	check(_game.pedestrian.jumping, "jump button launches the player from the observation deck")
+	_touch(0, _center(_game.controls.parachute_button), true)
+	_touch(0, _center(_game.controls.parachute_button), false)
+	await _frames(1)
+	check(_game.pedestrian.parachute_deployed, "parachute button deploys the canopy during the jump")
 	check(_game.pedestrian.parachute_deployed, "parachute deploy state activates")
 	check(is_instance_valid(_game.pedestrian.parachute_canopy), "parachute canopy is created")
 	var canopy_start_scale: Vector3 = _game.pedestrian.parachute_canopy.scale
