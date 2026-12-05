@@ -72,9 +72,14 @@ func _process(delta: float) -> void:
 
 
 func _place(origin: Vector3) -> void:
-	# The body trembles at very high speed.
-	var tremble := clampf((absf(target.speed) - 250.0) / 280.0, 0.0, 1.0) * 0.012
-	var jolt := Vector3(randf_range(-tremble, tremble), randf_range(-tremble, tremble), 0.0)
+	# Subtle deterministic vibration adds road feel without per-frame random jitter.
+	var speed_ratio := clampf(absf(target.speed) / (1900.0 / 3.6), 0.0, 1.0)
+	var vibration := 0.0035 * speed_ratio
+	var jolt := Vector3(
+		sin(_motion_time * 8.0) * vibration,
+		sin(_motion_time * 11.0 + 0.7) * vibration * 0.55,
+		0.0
+	)
 	if view_mode == ViewMode.DRIVER_EYES:
 		var accel_shake := clampf(absf(target._last_acceleration) / 32.0, 0.0, 1.0) * 0.018
 		var lateral := clampf(absf(target._yaw_rate * target.speed) / 18.0, 0.0, 1.0)
