@@ -54,16 +54,17 @@ func _physics_process(delta: float) -> void:
 	var direction := (right * input.x + forward * -input.y).normalized()
 	velocity.x = direction.x * WALK_SPEED
 	velocity.z = direction.z * WALK_SPEED
-	if is_on_floor():
+	if is_on_floor() and not jumping:
 		velocity.y = -0.5
 	else:
 		velocity.y -= (3.0 if parachute_deployed else GRAVITY) * delta
 		if parachute_deployed:
 			velocity.y = maxf(velocity.y, -5.5)
 	var was_grounded := is_on_floor()
+	var impact_speed := absf(velocity.y)
 	move_and_slide()
 	if not was_grounded and is_on_floor():
-		_camera_bump = minf(absf(velocity.y) * 0.025, 0.24)
+		_camera_bump = minf(impact_speed * 0.025, 0.24)
 		jumping = false
 		parachute_deployed = false
 		if is_instance_valid(parachute_visual):
@@ -102,7 +103,7 @@ func _update_camera_pose() -> void:
 		view_camera.rotation.z = 0.0
 	else:
 		view_camera.position = Vector3(0.0, 2.15, 4.2)
-		view_camera.look_at(Vector3(0.0, 1.15, -1.0), Vector3.UP)
+		view_camera.look_at(to_global(Vector3(0.0, 1.15, -1.0)), Vector3.UP)
 
 
 func jump_from_tower() -> bool:
