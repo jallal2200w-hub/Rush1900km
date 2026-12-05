@@ -147,7 +147,11 @@ func reset_car() -> void:
 
 ## Switches between the driver's seat and the camera behind the car.
 func toggle_view() -> void:
-	Settings.cockpit_view = not Settings.cockpit_view
+	if pedestrian != null:
+		pedestrian.cycle_camera()
+		return
+	camera.cycle_view()
+	Settings.cockpit_view = camera.view_mode == ChaseCamera.ViewMode.DRIVER_EYES
 	Settings.save_settings()
 
 
