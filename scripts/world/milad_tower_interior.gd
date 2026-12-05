@@ -171,9 +171,14 @@ func _build_elevators() -> void:
 		var angle := TAU * float(i) / 4.0
 		var x := cos(angle) * 4.2
 		var z := sin(angle) * 4.2
-		_box(lifts, "ElevatorShaftFrame", Vector3(2.4, 278.0, 2.4), Vector3(x, 142.0, z), BRONZE_COLOR)
-		_box(lifts, "ElevatorDoor", Vector3(0.12, 4.2, 1.8), Vector3(x - 1.25, 3.6, z), GOLD, true)
-		_box(lifts, "ElevatorDisplay", Vector3(0.12, 0.7, 0.55), Vector3(x - 1.34, 6.2, z), LIGHT, true)
+		# Four slim corner posts leave the shaft hollow so the moving cabin remains visible.
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				_box(lifts, "ElevatorShaftPost", Vector3(0.16, 302.0, 0.16),
+					Vector3(x + sx * 1.4, 151.0, z + sz * 1.4), BRONZE_COLOR)
+		if i != 0:
+			_box(lifts, "ElevatorDoor", Vector3(0.12, 4.2, 1.8), Vector3(x - 1.25, 3.6, z), GOLD, true)
+			_box(lifts, "ElevatorDisplay", Vector3(0.12, 0.7, 0.55), Vector3(x - 1.34, 6.2, z), LIGHT, true)
 	_box(lifts, "LiftLobbyHeader", Vector3(9.0, 0.35, 0.35), Vector3(0.0, 8.0, -7.0), GOLD, true)
 	# A compact passenger cabin inside the first shaft, with sliding doors and a visible floor.
 	elevator_cabin = Node3D.new()
