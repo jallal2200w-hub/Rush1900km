@@ -251,6 +251,10 @@ func _test_walk_mode() -> void:
 	await _frames(3)
 	check(_game.pedestrian != null and not car.visible and not car.player_controlled, "player can leave the stopped car")
 	check(_game.controls.walk_mode and _game.pedestrian.view_camera.current, "walking camera and touch controls activate")
+	_game.toggle_view()
+	check(_game.pedestrian.camera_mode == 1, "walking camera switches to third-person follow view")
+	_game.toggle_view()
+	check(_game.pedestrian.camera_mode == 0, "walking camera returns to first-person eye view")
 	var start: Vector3 = _game.pedestrian.global_position
 	Input.action_press("walk_forward")
 	await _seconds(0.6)
@@ -299,6 +303,13 @@ func _test_walk_mode() -> void:
 	await _frames(3)
 	check(_game.pedestrian == null and car.visible and car.player_controlled, "player can return to the car")
 	check(not _game.controls.walk_mode and _game.camera.current, "driving camera and controls are restored")
+	_game.camera.view_mode = ChaseCamera.ViewMode.DRIVER_EYES
+	_game.camera.cycle_view()
+	check(_game.camera.view_mode == ChaseCamera.ViewMode.HOOD, "driving camera switches to hood view")
+	_game.camera.cycle_view()
+	check(_game.camera.view_mode == ChaseCamera.ViewMode.CHASE, "driving camera switches to chase view")
+	_game.camera.cycle_view()
+	check(_game.camera.view_mode == ChaseCamera.ViewMode.DRIVER_EYES, "driving camera returns to driver eye view")
 
 
 func _test_pause() -> void:
