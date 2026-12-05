@@ -6,6 +6,7 @@ extends Control
 signal pause_requested
 signal reset_requested
 signal view_requested
+signal walk_toggle_requested
 
 const MOUSE_POINTER := -100
 
@@ -45,7 +46,7 @@ func _ready() -> void:
 	walk_left = _add(TouchButton.Icon.LEFT, "walk_left", 76.0, UiStyle.ACCENT)
 	walk_right = _add(TouchButton.Icon.RIGHT, "walk_right", 76.0, UiStyle.ACCENT)
 	walk_toggle = _add(TouchButton.Icon.WALK, "", 52.0, UiStyle.WARM)
-	walk_toggle.tapped.connect(view_requested.emit)
+	walk_toggle.tapped.connect(walk_toggle_requested.emit)
 	set_walk_mode(false)
 	pause_button.tapped.connect(pause_requested.emit)
 	reset_button.tapped.connect(reset_requested.emit)
