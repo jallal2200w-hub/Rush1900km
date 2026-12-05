@@ -16,7 +16,7 @@ var camera_distance: float = 1.0
 var cockpit_view: bool = true
 var sound_on: bool = true
 ## Paint selected in the garage.
-var car_paint_color: Color = Color(0.018, 0.12, 0.32, 1.0)
+var car_paint_color: Color = Color(0.008, 0.01, 0.016, 1.0)
 ## Map selected on the start screen.
 var selected_map_config: String = "res://data/maps/active_map.json"
 
