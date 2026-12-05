@@ -9,6 +9,9 @@ const LOOK_SENSITIVITY := 0.0025
 var look_pitch := 0.0
 var look_yaw := 0.0
 var view_camera: Camera3D
+var jumping := false
+var parachute_deployed := false
+var parachute_visual: Node3D
 
 
 func _ready() -> void:
@@ -49,10 +52,58 @@ func _physics_process(delta: float) -> void:
 	velocity.x = direction.x * WALK_SPEED
 	velocity.z = direction.z * WALK_SPEED
 	if is_on_floor():
+		if jumping:
+			jumping = false
+			parachute_deployed = false
+			if is_instance_valid(parachute_visual):
+				parachute_visual.queue_free()
+				parachute_visual = null
 		velocity.y = -0.5
 	else:
-		velocity.y -= GRAVITY * delta
+		velocity.y -= (3.0 if parachute_deployed else GRAVITY) * delta
+		if parachute_deployed:
+			velocity.y = maxf(velocity.y, -5.5)
 	move_and_slide()
+
+
+func jump_from_tower() -> bool:
+	if jumping or not is_on_floor():
+		return false
+	jumping = true
+	velocity = -global_transform.basis.z * 8.0 + Vector3.UP * 8.5
+	return true
+
+
+func deploy_parachute() -> bool:
+	if not jumping or parachute_deployed:
+		return false
+	parachute_deployed = true
+	velocity.y = maxf(velocity.y, -4.0)
+	parachute_visual = Node3D.new()
+	parachute_visual.name = "Parachute"
+	add_child(parachute_visual)
+	var canopy := MeshInstance3D.new()
+	var canopy_mesh := SphereMesh.new()
+	canopy_mesh.radius = 1.0
+	canopy_mesh.height = 1.0
+	canopy.mesh = canopy_mesh
+	canopy.scale = Vector3(2.5, 0.75, 1.35)
+	canopy.position = Vector3(0.0, 3.0, 0.0)
+	var canopy_material := StandardMaterial3D.new()
+	canopy_material.albedo_color = Color(0.95, 0.16, 0.08)
+	canopy_material.roughness = 0.75
+	canopy.material_override = canopy_material
+	parachute_visual.add_child(canopy)
+	var harness := MeshInstance3D.new()
+	var harness_mesh := BoxMesh.new()
+	harness_mesh.size = Vector3(0.55, 0.65, 0.28)
+	harness.mesh = harness_mesh
+	harness.position = Vector3(0.0, 1.35, 0.0)
+	var harness_material := StandardMaterial3D.new()
+	harness_material.albedo_color = Color(0.12, 0.16, 0.22)
+	harness.material_override = harness_material
+	parachute_visual.add_child(harness)
+	return true
 
 
 func look_by(delta_position: Vector2) -> void:
