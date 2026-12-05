@@ -116,6 +116,15 @@ func _add_tower_approach(tower_position: Vector3) -> void:
 	path.material_override = material
 	path.position = Vector3(center_x, 0.02, tower_position.z)
 	add_child(path)
+	var path_body := StaticBody3D.new()
+	path_body.name = "MiladPedestrianPathCollision"
+	var path_collision := CollisionShape3D.new()
+	var path_shape := BoxShape3D.new()
+	path_shape.size = Vector3(length, 0.16, 5.5)
+	path_collision.shape = path_shape
+	path_body.position = path.position
+	path_body.add_child(path_collision)
+	add_child(path_body)
 	for side: float in [-1.0, 1.0]:
 		var rail := MeshInstance3D.new()
 		rail.name = "MiladApproachEdge"
