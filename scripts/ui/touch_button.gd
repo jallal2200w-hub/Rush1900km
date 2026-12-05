@@ -4,7 +4,7 @@ extends Control
 
 signal tapped
 
-enum Icon { LEFT, RIGHT, GAS, BRAKE, PAUSE, RESET, VIEW, UP, DOWN, WALK }
+enum Icon { LEFT, RIGHT, GAS, BRAKE, PAUSE, RESET, VIEW, UP, DOWN, WALK, JUMP, PARACHUTE }
 
 var icon: Icon
 ## Input action held while pressed; empty for tap buttons.
@@ -66,6 +66,14 @@ func _draw() -> void:
 			_polygon([Vector2(0, -s), Vector2(s, s * 0.55), Vector2(-s, s * 0.55)], white)
 		Icon.DOWN:
 			_polygon([Vector2(0, s), Vector2(-s, -s * 0.55), Vector2(s, -s * 0.55)], white)
+		Icon.JUMP:
+			_polygon([Vector2(0, -s), Vector2(s, s * 0.75), Vector2(-s, s * 0.75)], white)
+			_caption("پرش", white)
+		Icon.PARACHUTE:
+			draw_arc(center + Vector2(0, -s * 0.2), s, PI, TAU, 32, white, 5.0, true)
+			draw_line(center + Vector2(-s, -s * 0.2), center + Vector2(0, s), white, 4.0)
+			draw_line(center + Vector2(s, -s * 0.2), center + Vector2(0, s), white, 4.0)
+			_caption("چتر", white)
 		Icon.WALK:
 			draw_circle(center + Vector2(0, -s * 0.8), s * 0.28, white)
 			draw_line(center + Vector2(0, -s * 0.45), center + Vector2(0, s * 0.35), white, 5.0)
