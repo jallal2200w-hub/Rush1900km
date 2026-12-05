@@ -320,11 +320,11 @@ func _test_walk_mode() -> void:
 	check(_game.pedestrian == null and car.visible and car.player_controlled, "player can return to the car")
 	check(not _game.controls.walk_mode and _game.camera.current, "driving camera and controls are restored")
 	_game.camera.view_mode = ChaseCamera.ViewMode.DRIVER_EYES
-	_game.camera.cycle_view()
+	_game.toggle_view()
 	check(_game.camera.view_mode == ChaseCamera.ViewMode.HOOD, "driving camera switches to hood view")
-	_game.camera.cycle_view()
+	_game.toggle_view()
 	check(_game.camera.view_mode == ChaseCamera.ViewMode.CHASE, "driving camera switches to chase view")
-	_game.camera.cycle_view()
+	_game.toggle_view()
 	check(_game.camera.view_mode == ChaseCamera.ViewMode.DRIVER_EYES, "driving camera returns to driver eye view")
 
 
@@ -450,6 +450,8 @@ func _test_features() -> void:
 	var car: CarController = _game.car
 	car.teleport(_game.world.spawn_transform())
 	_game.skid_marks.clear()
+	_game.camera.view_mode = ChaseCamera.ViewMode.CHASE
+	_game.camera._apply_view_visibility()
 	_touch(0, _center(_game.controls.view_button), true)
 	_touch(0, _center(_game.controls.view_button), false)
 	await _frames(5)
