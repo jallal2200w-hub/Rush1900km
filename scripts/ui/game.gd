@@ -16,7 +16,14 @@ var jet: JetPursuit
 var pedestrian: PedestrianController
 var milad_tower: MiladTower
 var milad_entry_button: Button
+var elevator_board_button: Button
+var elevator_lobby_button: Button
+var elevator_restaurant_button: Button
+var elevator_deck_button: Button
 var inside_milad_lobby := false
+var in_elevator := false
+var tower_floor := "outside"
+var _elevator_origin_floor := "lobby"
 var _parked_car_transform: Transform3D
 var skid_marks: SkidMarks
 var _moved := false
@@ -82,6 +89,10 @@ func _ready() -> void:
 	milad_entry_button.process_mode = Node.PROCESS_MODE_PAUSABLE
 	layer.add_child(milad_entry_button)
 	milad_entry_button.pressed.connect(_use_milad_entrance)
+	elevator_board_button = _make_tower_button(layer, "ElevatorBoardButton", "سوار آسانسور", -205.0, _board_elevator)
+	elevator_lobby_button = _make_tower_button(layer, "ElevatorLobbyButton", "طبقه لابی", -265.0, _travel_to_lobby)
+	elevator_restaurant_button = _make_tower_button(layer, "ElevatorRestaurantButton", "رفتن به رستوران", -325.0, _travel_to_restaurant)
+	elevator_deck_button = _make_tower_button(layer, "ElevatorDeckButton", "رفتن به سکوی تماشا", -385.0, _travel_to_observation_deck)
 	pause_menu = PauseMenu.new()
 	layer.add_child(pause_menu)
 	pause_menu.hide()
@@ -162,6 +173,9 @@ func _toggle_walk_mode() -> void:
 		controls.set_walk_mode(true)
 		pedestrian.view_camera.make_current()
 	else:
+		if in_elevator:
+			hud.show_credit("اول سفر آسانسور را تمام کن.")
+			return
 		controls.release_all()
 		car.teleport(_parked_car_transform)
 		car.show()
@@ -169,6 +183,7 @@ func _toggle_walk_mode() -> void:
 		pedestrian.queue_free()
 		pedestrian = null
 		inside_milad_lobby = false
+		tower_floor = "outside"
 		milad_entry_button.visible = false
 		controls.set_walk_mode(false)
 		camera.follow(car)
@@ -189,14 +204,110 @@ func _process(delta: float) -> void:
 	_update_milad_entry_button()
 
 
+func _make_tower_button(parent: Node, node_name: String, caption: String, bottom_offset: float, action: Callable) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.text = caption
+	button.size = Vector2(230.0, 52.0)
+	button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	button.position = Vector2(-115.0, bottom_offset)
+	button.visible = false
+	button.process_mode = Node.PROCESS_MODE_PAUSABLE
+	parent.add_child(button)
+	button.pressed.connect(action)
+	return button
+
+
+func _tower_floor_height(floor_name: String) -> float:
+	match floor_name:
+		"restaurant":
+			return 292.5
+		"observation":
+			return 301.0
+		_:
+			return 1.8
+
+
+func _board_elevator() -> void:
+	if pedestrian == null or milad_tower == null or in_elevator:
+		return
+	if tower_floor == "outside":
+		return
+	var target := milad_tower.to_global(Vector3(2.2, _tower_floor_height(tower_floor) + 0.02, 0.0))
+	if pedestrian.global_position.distance_to(target) > 9.0:
+		return
+	controls.release_all()
+	_elevator_origin_floor = tower_floor
+	in_elevator = true
+	pedestrian.reparent(milad_tower.interior.elevator_cabin, true)
+	pedestrian.position = Vector3(0.0, 0.02, 0.0)
+	pedestrian.rotation = Vector3.ZERO
+	pedestrian.set_physics_process(false)
+	milad_tower.interior.open_elevator_doors()
+	hud.show_credit("سوار آسانسور شدی؛ مقصد را انتخاب کن.")
+
+
+func _finish_elevator_trip(destination: String, target_y: float) -> void:
+	if not in_elevator or pedestrian == null:
+		return
+	elevator_lobby_button.disabled = true
+	elevator_restaurant_button.disabled = true
+	elevator_deck_button.disabled = true
+	await milad_tower.interior.ride_elevator(target_y)
+	pedestrian.reparent(world, true)
+	pedestrian.set_physics_process(true)
+	pedestrian.global_position = milad_tower.to_global(Vector3(2.2, target_y + 0.02, 0.0))
+	pedestrian.rotation.y = -PI * 0.5
+	tower_floor = destination
+	in_elevator = false
+	elevator_lobby_button.disabled = false
+	elevator_restaurant_button.disabled = false
+	elevator_deck_button.disabled = false
+	hud.show_credit("به %s رسیدی." % _tower_floor_label(destination))
+
+
+func _tower_floor_label(floor_name: String) -> String:
+	match floor_name:
+		"restaurant":
+			return "رستوران برج میلاد"
+		"observation":
+			return "سکوی تماشای برج میلاد"
+		_:
+			return "لابی برج میلاد"
+
+
+func _travel_to_lobby() -> void:
+	if _elevator_origin_floor != "lobby":
+		await _finish_elevator_trip("lobby", _tower_floor_height("lobby"))
+
+
+func _travel_to_restaurant() -> void:
+	if _elevator_origin_floor != "restaurant":
+		await _finish_elevator_trip("restaurant", _tower_floor_height("restaurant"))
+
+
+func _travel_to_observation_deck() -> void:
+	if _elevator_origin_floor != "observation":
+		await _finish_elevator_trip("observation", _tower_floor_height("observation"))
+
+
 func _update_milad_entry_button() -> void:
 	if pedestrian == null or milad_tower == null:
 		milad_entry_button.visible = false
+		elevator_board_button.visible = false
+		elevator_lobby_button.visible = false
+		elevator_restaurant_button.visible = false
+		elevator_deck_button.visible = false
 		return
-	var target := milad_tower.to_global(Vector3(-20.0 if inside_milad_lobby else -30.0, 0.65, 0.0))
-	var nearby := pedestrian.global_position.distance_to(target) <= 8.0
-	milad_entry_button.visible = nearby
+	var entrance_target := milad_tower.to_global(Vector3(-20.0 if inside_milad_lobby else -30.0, 0.65, 0.0))
+	milad_entry_button.visible = tower_floor == "lobby" and pedestrian.global_position.distance_to(entrance_target) <= 8.0
 	milad_entry_button.text = "خروج از لابی" if inside_milad_lobby else "ورود به لابی برج"
+	var lift_target := milad_tower.to_global(Vector3(2.2, _tower_floor_height(tower_floor) + 0.02, 0.0))
+	var near_lift := pedestrian.global_position.distance_to(lift_target) <= 9.0
+	elevator_board_button.visible = not in_elevator and tower_floor != "outside" and near_lift
+	elevator_lobby_button.visible = in_elevator and _elevator_origin_floor != "lobby"
+	elevator_restaurant_button.visible = in_elevator and _elevator_origin_floor != "restaurant"
+	elevator_deck_button.visible = in_elevator and _elevator_origin_floor != "observation"
 
 
 func _use_milad_entrance() -> void:
@@ -213,6 +324,7 @@ func _use_milad_entrance() -> void:
 		pedestrian.global_position = milad_tower.to_global(Vector3(-20.0, 0.65, 0.0))
 		pedestrian.rotation.y = PI * 0.5
 		inside_milad_lobby = true
+		tower_floor = "lobby"
 		hud.show_credit("به لابی برج میلاد خوش آمدی!")
 
 
