@@ -89,12 +89,44 @@ func build(p_map: CityData, p_half_width: float) -> void:
 			bridge.position = _to_world(copy, 0.0)
 			bridge.build(Hadith.for_bridge(map.bridges.find(s)), _material)
 	var tower := MiladTower.new()
+	tower.name = "MiladTower"
 	# Keep the tower on the mapped south side, but bring it closer to the expressway so it reads clearly from the driver's camera.
 	tower.position = _to_world(map.milad.x, map.milad.y * 0.55, GROUND)
 	add_child(tower)
+	_add_tower_approach(tower.position)
 	var mountains := Mountains.new()
 	add_child(mountains)
 	mountains.build(road_length, map.north_side())
+
+
+## A broad, lit pedestrian path links the highway-side verge to Milad Tower's entrance.
+func _add_tower_approach(tower_position: Vector3) -> void:
+	var entrance_x := tower_position.x - 28.5
+	var verge_x := -half_width - 12.0
+	var length := absf(entrance_x - verge_x)
+	var center_x := (entrance_x + verge_x) * 0.5
+	var path := MeshInstance3D.new()
+	path.name = "MiladPedestrianApproach"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(length, 0.16, 5.5)
+	path.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.48, 0.43, 0.34)
+	material.roughness = 0.9
+	path.material_override = material
+	path.position = Vector3(center_x, 0.02, tower_position.z)
+	add_child(path)
+	for side: float in [-1.0, 1.0]:
+		var rail := MeshInstance3D.new()
+		rail.name = "MiladApproachEdge"
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(length, 0.55, 0.12)
+		rail.mesh = rail_mesh
+		var rail_material := StandardMaterial3D.new()
+		rail_material.albedo_color = Color(0.36, 0.29, 0.19)
+		rail.material_override = rail_material
+		rail.position = Vector3(center_x, 0.34, tower_position.z + side * 2.7)
+		add_child(rail)
 
 
 ## s and its repetitions that fall inside the built stretch.
