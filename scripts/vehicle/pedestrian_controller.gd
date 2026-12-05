@@ -12,6 +12,9 @@ var view_camera: Camera3D
 var jumping := false
 var parachute_deployed := false
 var parachute_visual: Node3D
+var camera_mode := 0
+var _motion_clock := 0.0
+var _camera_bump := 0.0
 
 
 func _ready() -> void:
@@ -52,18 +55,54 @@ func _physics_process(delta: float) -> void:
 	velocity.x = direction.x * WALK_SPEED
 	velocity.z = direction.z * WALK_SPEED
 	if is_on_floor():
-		if jumping:
-			jumping = false
-			parachute_deployed = false
-			if is_instance_valid(parachute_visual):
-				parachute_visual.queue_free()
-				parachute_visual = null
 		velocity.y = -0.5
 	else:
 		velocity.y -= (3.0 if parachute_deployed else GRAVITY) * delta
 		if parachute_deployed:
 			velocity.y = maxf(velocity.y, -5.5)
+	var was_grounded := is_on_floor()
 	move_and_slide()
+	if not was_grounded and is_on_floor():
+		_camera_bump = minf(absf(velocity.y) * 0.025, 0.24)
+		jumping = false
+		parachute_deployed = false
+		if is_instance_valid(parachute_visual):
+			parachute_visual.queue_free()
+			parachute_visual = null
+	if was_grounded and input.length() > 0.05:
+		_motion_clock += delta * WALK_SPEED * 2.4
+	_camera_bump = move_toward(_camera_bump, 0.0, delta * 0.7)
+	_update_camera_motion(delta, input)
+
+
+func cycle_camera() -> void:
+	camera_mode = (camera_mode + 1) % 2
+	_update_camera_pose()
+
+
+func _update_camera_motion(delta: float, input: Vector2) -> void:
+	if view_camera == null:
+		return
+	var speed_ratio := clampf(Vector2(velocity.x, velocity.z).length() / WALK_SPEED, 0.0, 1.0)
+	if camera_mode == 0:
+		var bob := sin(_motion_clock * 2.0) * 0.035 * speed_ratio
+		var sway := cos(_motion_clock) * 0.018 * speed_ratio
+		view_camera.position = Vector3(sway, 1.58 + bob - _camera_bump, 0.0)
+		view_camera.rotation.z = lerpf(view_camera.rotation.z, -input.x * 0.035, 1.0 - exp(-8.0 * delta))
+		view_camera.fov = lerpf(view_camera.fov, 78.0 + (5.0 if parachute_deployed else 0.0), 1.0 - exp(-4.0 * delta))
+	else:
+		_update_camera_pose()
+
+
+func _update_camera_pose() -> void:
+	if view_camera == null:
+		return
+	if camera_mode == 0:
+		view_camera.position = Vector3(0.0, 1.58, 0.0)
+		view_camera.rotation.z = 0.0
+	else:
+		view_camera.position = Vector3(0.0, 2.15, 4.2)
+		view_camera.look_at(Vector3(0.0, 1.15, -1.0), Vector3.UP)
 
 
 func jump_from_tower() -> bool:
