@@ -34,8 +34,9 @@ func follow(car: CarController) -> void:
 
 
 func cycle_view() -> void:
-	view_mode = (int(view_mode) + 1) % 3 as ViewMode
-	cockpit = view_mode == ViewMode.DRIVER_EYES
+	var next_mode := (int(view_mode) + 1) % 3 as ViewMode
+	cockpit = next_mode == ViewMode.DRIVER_EYES
+	view_mode = next_mode
 	_apply_view_visibility()
 	snap()
 
