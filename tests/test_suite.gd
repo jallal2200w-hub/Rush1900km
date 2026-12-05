@@ -18,6 +18,7 @@ func _ready() -> void:
 	await _test_menu()
 	await _test_driving()
 	await _test_touch()
+	await _test_walk_mode()
 	await _test_pause()
 	await _test_walls_and_reset()
 	await _test_top_speed()
@@ -240,6 +241,25 @@ func _test_touch() -> void:
 	_touch(0, _center(controls.reset_button), false)
 	await _frames(3)
 	check(_game.world.closest_road(_game.car.global_position).distance < 8.0, "reset button returns the car to the road")
+
+
+func _test_walk_mode() -> void:
+	print("walking mode")
+	var car: CarController = _game.car
+	car.teleport(_game.world.spawn_transform())
+	_game._toggle_walk_mode()
+	await _frames(3)
+	check(_game.pedestrian != null and not car.visible and not car.player_controlled, "player can leave the stopped car")
+	check(_game.controls.walk_mode and _game.pedestrian.view_camera.current, "walking camera and touch controls activate")
+	var start: Vector3 = _game.pedestrian.global_position
+	Input.action_press("walk_forward")
+	await _seconds(0.6)
+	Input.action_release("walk_forward")
+	check(_game.pedestrian.global_position.distance_to(start) > 1.0, "walking input moves the player")
+	_game._toggle_walk_mode()
+	await _frames(3)
+	check(_game.pedestrian == null and car.visible and car.player_controlled, "player can return to the car")
+	check(not _game.controls.walk_mode and _game.camera.current, "driving camera and controls are restored")
 
 
 func _test_pause() -> void:
