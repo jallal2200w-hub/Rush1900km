@@ -297,6 +297,12 @@ func _test_walk_mode() -> void:
 	check(_game.pedestrian.jumping, "jump enters the airborne state")
 	check(_game.pedestrian.deploy_parachute(), "player can deploy the parachute during the jump")
 	check(_game.pedestrian.parachute_deployed, "parachute deploy state activates")
+	check(is_instance_valid(_game.pedestrian.parachute_canopy), "parachute canopy is created")
+	var canopy_start_scale: Vector3 = _game.pedestrian.parachute_canopy.scale
+	await _frames(30)
+	check(_game.pedestrian.parachute_deploy_progress > 0.5, "parachute canopy inflates smoothly")
+	check(_game.pedestrian.parachute_canopy.scale.x > canopy_start_scale.x * 5.0, "canopy visibly expands during deployment")
+	check(not _game.pedestrian.deploy_parachute(), "parachute cannot be deployed twice")
 	if is_instance_valid(_game.pedestrian.parachute_visual):
 		_game.pedestrian.parachute_visual.queue_free()
 	_game.pedestrian.parachute_visual = null
