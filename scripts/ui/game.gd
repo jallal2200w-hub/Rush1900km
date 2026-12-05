@@ -315,13 +315,13 @@ func _use_milad_entrance() -> void:
 		return
 	if inside_milad_lobby:
 		milad_tower.interior.close_entrance()
-		pedestrian.global_position = milad_tower.to_global(Vector3(-36.0, 0.65, 0.0))
+		pedestrian.global_position = milad_tower.to_global(Vector3(-36.0, 0.25, 0.0))
 		pedestrian.rotation.y = -PI * 0.5
 		inside_milad_lobby = false
 		hud.show_credit("از لابی برج خارج شدی.")
 	else:
 		milad_tower.interior.open_entrance()
-		pedestrian.global_position = milad_tower.to_global(Vector3(-20.0, 0.65, 0.0))
+		pedestrian.global_position = milad_tower.to_global(Vector3(-20.0, 1.62, 0.0))
 		pedestrian.rotation.y = PI * 0.5
 		inside_milad_lobby = true
 		tower_floor = "lobby"
