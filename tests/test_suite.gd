@@ -300,13 +300,15 @@ func _test_walk_mode() -> void:
 	_touch(0, _center(_game.controls.parachute_button), false)
 	await _frames(1)
 	check(_game.pedestrian.parachute_deployed, "parachute button deploys the canopy during the jump")
-	check(_game.pedestrian.parachute_deployed, "parachute deploy state activates")
 	check(is_instance_valid(_game.pedestrian.parachute_canopy), "parachute canopy is created")
 	var canopy_start_scale: Vector3 = _game.pedestrian.parachute_canopy.scale
 	await _frames(30)
 	check(_game.pedestrian.parachute_deploy_progress > 0.5, "parachute canopy inflates smoothly")
 	check(_game.pedestrian.parachute_canopy.scale.x > canopy_start_scale.x * 5.0, "canopy visibly expands during deployment")
 	check(not _game.pedestrian.deploy_parachute(), "parachute cannot be deployed twice")
+	await _seconds(2.8)
+	check(_game.pedestrian.parachute_deployed and _game.pedestrian.velocity.y > -5.51, "open parachute limits the falling speed")
+	check(_game.pedestrian.velocity.y < 0.0, "player transitions into a controlled descent")
 	if is_instance_valid(_game.pedestrian.parachute_visual):
 		_game.pedestrian.parachute_visual.queue_free()
 	_game.pedestrian.parachute_visual = null
@@ -467,6 +469,7 @@ func _test_features() -> void:
 	await _frames(5)
 	check(Settings.cockpit_view and _game.camera.cockpit and _game.hud.cockpit.visible, "view button goes inside the car")
 	check(not car.visual.visible, "outside body is hidden from the driver's seat")
+	check(car.cockpit_interior.visible, "the 3D dashboard and steering wheel are visible in driver view")
 	check(_game.camera.global_position.distance_to(car.global_position) < 2.5, "camera sits in the car")
 	var gauge: Rect2 = _game.hud.speedometer.get_global_rect()
 	var clear := true
@@ -477,6 +480,16 @@ func _test_features() -> void:
 	check(clear, "dashboard gauge is clear of the driving buttons")
 	Input.action_press("accelerate")
 	await _seconds(4.0)
+	var min_camera_offset := Vector3(INF, INF, INF)
+	var max_camera_offset := Vector3(-INF, -INF, -INF)
+	for frame in 30:
+		await _frames(1)
+		var camera_offset := _game.camera.global_position - car.global_position
+		min_camera_offset = min_camera_offset.min(camera_offset)
+		max_camera_offset = max_camera_offset.max(camera_offset)
+	var camera_offset_range := max_camera_offset - min_camera_offset
+	check(camera_offset_range.length() < 0.20, "driver camera vibration stays controlled (%.3f m)" % camera_offset_range.length())
+	check(_game.camera.global_position.distance_to(car.global_position) < 2.5, "driver camera remains inside the moving car")
 	check(_game.audio.engine_low.playing and _game.audio.engine_low.volume_db > -30.0, "engine sound plays")
 	check(_game.audio.engine_high.pitch_scale > 0.6, "engine pitch follows the speed")
 	check(_game.skid_marks.count == 0, "no skid marks while accelerating")
