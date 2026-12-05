@@ -84,8 +84,9 @@ func layout() -> void:
 
 func set_walk_mode(value: bool) -> void:
 	walk_mode = value
-	for button: TouchButton in [left, right, gas, brake, reset_button, view_button]:
+	for button: TouchButton in [left, right, gas, brake, reset_button]:
 		button.visible = not value
+	view_button.visible = true
 	for button: TouchButton in [walk_forward, walk_back, walk_left, walk_right]:
 		button.visible = value
 	walk_toggle.visible = value
