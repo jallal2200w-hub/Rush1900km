@@ -140,9 +140,9 @@ func _toggle_walk_mode() -> void:
 		car.player_controlled = false
 		car.hide()
 		pedestrian = PedestrianController.new()
+		world.add_child(pedestrian)
 		pedestrian.global_position = car.global_position + car.global_transform.basis.x * 2.0
 		pedestrian.rotation.y = car.rotation.y
-		world.add_child(pedestrian)
 		controls.set_walk_mode(true)
 		pedestrian.view_camera.make_current()
 	else:
