@@ -288,20 +288,23 @@ func _test_walk_mode() -> void:
 	_game.elevator_deck_button.pressed.emit()
 	await _frames(225)
 	check(not _game.in_elevator and _game.tower_floor == "observation", "elevator reaches the observation deck")
-	_game.pedestrian.global_position = tower.to_global(Vector3(2.2, 301.02, 0.0))
-	await _frames(3)
+	_game.pedestrian.global_position = tower.to_global(Vector3(2.2, 300.75, 0.0))
+	_game.pedestrian.velocity = Vector3.ZERO
+	await _frames(8)
+	check(_game.pedestrian.is_on_floor(), "player is standing on the observation deck before jumping")
 	check(_game.pedestrian.jump_from_tower(), "player can jump from the observation deck")
+	await _frames(1)
 	check(_game.pedestrian.jumping, "jump enters the airborne state")
 	check(_game.pedestrian.deploy_parachute(), "player can deploy the parachute during the jump")
 	check(_game.pedestrian.parachute_deployed, "parachute deploy state activates")
-	_game.pedestrian.parachute_visual.queue_free()
+	if is_instance_valid(_game.pedestrian.parachute_visual):
+		_game.pedestrian.parachute_visual.queue_free()
 	_game.pedestrian.parachute_visual = null
 	_game.pedestrian.parachute_deployed = false
 	_game.pedestrian.jumping = false
 	_game.pedestrian.velocity = Vector3.ZERO
-	_game.pedestrian.global_position = tower.to_global(Vector3(2.2, 301.02, 0.0))
-	await _frames(3)
-	await _frames(3)
+	_game.pedestrian.global_position = tower.to_global(Vector3(2.2, 300.75, 0.0))
+	await _frames(8)
 	_game.elevator_board_button.pressed.emit()
 	await _frames(3)
 	_game.elevator_lobby_button.pressed.emit()
