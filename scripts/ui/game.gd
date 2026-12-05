@@ -300,7 +300,7 @@ func _update_milad_entry_button() -> void:
 		elevator_deck_button.visible = false
 		return
 	var entrance_target := milad_tower.to_global(Vector3(-20.0 if inside_milad_lobby else -30.0, 0.65, 0.0))
-	milad_entry_button.visible = tower_floor == "lobby" and pedestrian.global_position.distance_to(entrance_target) <= 8.0
+	milad_entry_button.visible = (tower_floor == "lobby" or tower_floor == "outside") and pedestrian.global_position.distance_to(entrance_target) <= 8.0
 	milad_entry_button.text = "خروج از لابی" if inside_milad_lobby else "ورود به لابی برج"
 	var lift_target := milad_tower.to_global(Vector3(2.2, _tower_floor_height(tower_floor) + 0.02, 0.0))
 	var near_lift := pedestrian.global_position.distance_to(lift_target) <= 9.0
@@ -318,6 +318,7 @@ func _use_milad_entrance() -> void:
 		pedestrian.global_position = milad_tower.to_global(Vector3(-36.0, 0.25, 0.0))
 		pedestrian.rotation.y = -PI * 0.5
 		inside_milad_lobby = false
+		tower_floor = "outside"
 		hud.show_credit("از لابی برج خارج شدی.")
 	else:
 		milad_tower.interior.open_entrance()
