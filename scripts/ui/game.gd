@@ -103,6 +103,8 @@ func _ready() -> void:
 	controls.reset_requested.connect(reset_car)
 	controls.view_requested.connect(toggle_view)
 	controls.walk_toggle_requested.connect(_toggle_walk_mode)
+	controls.jump_requested.connect(_jump_from_tower)
+	controls.parachute_requested.connect(_deploy_parachute)
 	pause_menu.resume_requested.connect(set_paused.bind(false))
 	pause_menu.reset_requested.connect(func() -> void:
 		reset_car()
@@ -202,6 +204,19 @@ func _process(delta: float) -> void:
 	if car.global_position.y < -5.0:
 		reset_car()
 	_update_milad_entry_button()
+
+
+func _jump_from_tower() -> void:
+	if pedestrian == null or tower_floor != "observation" or in_elevator:
+		hud.show_credit("برای پرش، اول به سکوی تماشای برج برو.")
+		return
+	if pedestrian.jump_from_tower():
+		hud.show_credit("پریدی! حالا در زمان مناسب چتر را باز کن.")
+
+
+func _deploy_parachute() -> void:
+	if pedestrian != null and pedestrian.deploy_parachute():
+		hud.show_credit("چتر نجات باز شد؛ حرکتت را کنترل کن.")
 
 
 func _make_tower_button(parent: Node, node_name: String, caption: String, bottom_offset: float, action: Callable) -> Button:
