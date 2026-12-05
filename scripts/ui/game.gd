@@ -380,6 +380,7 @@ func _back() -> void:
 
 func _apply_settings() -> void:
 	Settings.apply_graphics(get_viewport(), world.sun)
-	camera.cockpit = Settings.cockpit_view
-	hud.set_cockpit(Settings.cockpit_view)
+	if camera.view_mode != ChaseCamera.ViewMode.HOOD:
+		camera.cockpit = Settings.cockpit_view
+	hud.set_cockpit(camera.view_mode == ChaseCamera.ViewMode.DRIVER_EYES)
 	camera.snap()
