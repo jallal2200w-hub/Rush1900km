@@ -17,6 +17,7 @@ var pedestrian: PedestrianController
 var milad_tower: MiladTower
 var milad_entry_button: Button
 var inside_milad_lobby := false
+var _parked_car_transform: Transform3D
 var skid_marks: SkidMarks
 var _moved := false
 
@@ -151,6 +152,7 @@ func _toggle_walk_mode() -> void:
 			hud.show_credit("برای پیاده‌شدن، اول ماشین را متوقف کن.")
 			return
 		controls.release_all()
+		_parked_car_transform = car.global_transform
 		car.player_controlled = false
 		car.hide()
 		pedestrian = PedestrianController.new()
@@ -161,11 +163,7 @@ func _toggle_walk_mode() -> void:
 		pedestrian.view_camera.make_current()
 	else:
 		controls.release_all()
-		var return_transform := Transform3D(
-			Basis(Vector3.UP, pedestrian.rotation.y),
-			pedestrian.global_position - pedestrian.global_transform.basis.x * 2.0
-		)
-		car.teleport(return_transform)
+		car.teleport(_parked_car_transform)
 		car.show()
 		car.player_controlled = true
 		pedestrian.queue_free()
