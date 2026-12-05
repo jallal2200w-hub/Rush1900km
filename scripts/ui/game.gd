@@ -150,6 +150,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_view()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
 		_toggle_walk_mode()
+	elif event is InputEventScreenDrag and pedestrian != null:
+		pedestrian.look_by(event.relative)
 
 
 func _notification(what: int) -> void:
