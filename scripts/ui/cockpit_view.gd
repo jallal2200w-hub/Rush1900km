@@ -117,10 +117,8 @@ func _draw() -> void:
 	var turn := steering * 1.5
 	var left_grip := hub + Vector2.from_angle(PI * 1.22 + turn) * radius * 0.82
 	var right_grip := hub + Vector2.from_angle(PI * 1.78 + turn) * radius * 0.82
-	_shape([Vector2(w * 0.36, h), Vector2(w * 0.405, h),
-		left_grip + Vector2(-5, 15), left_grip + Vector2(-17, 24)], HAND)
-	_shape([Vector2(w * 0.64, h), Vector2(w * 0.595, h),
-		right_grip + Vector2(5, 15), right_grip + Vector2(17, 24)], HAND)
+	draw_line(Vector2(w * 0.36, h + 18.0), left_grip + Vector2(-10.0, 12.0), HAND, 24.0, true)
+	draw_line(Vector2(w * 0.64, h + 18.0), right_grip + Vector2(10.0, 12.0), HAND, 24.0, true)
 	for angle: float in [PI * 0.04, PI * 0.96, PI * 0.5]:
 		draw_line(hub, hub + Vector2.from_angle(angle + turn) * radius,
 			Color(0.12, 0.12, 0.14), 24.0, true)
