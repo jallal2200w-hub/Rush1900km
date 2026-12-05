@@ -91,6 +91,9 @@ const BRONZE_COLOR := Color(0.22, 0.16, 0.11)
 var entrance_open := false
 var _left_door: MeshInstance3D
 var _right_door: MeshInstance3D
+var elevator_cabin: Node3D
+var _elevator_left_door: MeshInstance3D
+var _elevator_right_door: MeshInstance3D
 
 
 func open_entrance() -> void:
@@ -145,6 +148,47 @@ func _build_elevators() -> void:
 		_box(lifts, "ElevatorDoor", Vector3(0.12, 4.2, 1.8), Vector3(x - 1.25, 3.6, z), GOLD, true)
 		_box(lifts, "ElevatorDisplay", Vector3(0.12, 0.7, 0.55), Vector3(x - 1.34, 6.2, z), LIGHT, true)
 	_box(lifts, "LiftLobbyHeader", Vector3(9.0, 0.35, 0.35), Vector3(0.0, 8.0, -7.0), GOLD, true)
+	# A compact passenger cabin inside the first shaft, with sliding doors and a visible floor.
+	elevator_cabin = Node3D.new()
+	elevator_cabin.name = "PassengerElevator"
+	elevator_cabin.position = Vector3(4.2, 1.8, 0.0)
+	lifts.add_child(elevator_cabin)
+	_box(elevator_cabin, "ElevatorFloor", Vector3(2.35, 0.28, 2.35), Vector3.ZERO, FLOOR)
+	_box(elevator_cabin, "ElevatorCeiling", Vector3(2.35, 0.16, 2.35), Vector3(0.0, 2.35, 0.0), BRONZE_COLOR)
+	_box(elevator_cabin, "ElevatorBackWall", Vector3(0.12, 2.25, 2.35), Vector3(1.12, 1.15, 0.0), BRONZE_COLOR)
+	_box(elevator_cabin, "ElevatorSideWall", Vector3(2.25, 2.25, 0.12), Vector3(0.0, 1.15, -1.12), BRONZE_COLOR)
+	_box(elevator_cabin, "ElevatorOtherSideWall", Vector3(2.25, 2.25, 0.12), Vector3(0.0, 1.15, 1.12), BRONZE_COLOR)
+	_elevator_left_door = _box(elevator_cabin, "ElevatorLeftDoor", Vector3(0.10, 2.1, 1.12), Vector3(-1.12, 1.15, -0.58), DARK_GLASS)
+	_elevator_right_door = _box(elevator_cabin, "ElevatorRightDoor", Vector3(0.10, 2.1, 1.12), Vector3(-1.12, 1.15, 0.58), DARK_GLASS)
+	_box(elevator_cabin, "ElevatorControlPanel", Vector3(0.08, 0.8, 0.35), Vector3(0.98, 1.3, -0.72), GOLD, true)
+
+
+func open_elevator_doors() -> void:
+	_set_elevator_doors(true)
+
+
+func close_elevator_doors() -> void:
+	_set_elevator_doors(false)
+
+
+func _set_elevator_doors(open: bool) -> void:
+	var target_left := -1.65 if open else -0.58
+	var target_right := 1.65 if open else 0.58
+	var tween := create_tween().set_parallel(true)
+	if is_instance_valid(_elevator_left_door):
+		tween.tween_property(_elevator_left_door, "position:z", target_left, 0.45)
+	if is_instance_valid(_elevator_right_door):
+		tween.tween_property(_elevator_right_door, "position:z", target_right, 0.45)
+
+
+func ride_elevator(target_y: float) -> void:
+	close_elevator_doors()
+	await get_tree().create_timer(0.5).timeout
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(elevator_cabin, "position:y", target_y, 3.0)
+	await tween.finished
+	open_elevator_doors()
 
 
 func _build_restaurant() -> void:
