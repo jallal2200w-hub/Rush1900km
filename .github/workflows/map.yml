@@ -1,0 +1,34 @@
+name: Fetch map data
+
+on:
+  push:
+    branches: ["part2-*"]
+    paths: ["tools/osm/**", ".github/workflows/map.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch and convert OpenStreetMap data
+        run: python3 -u tools/osm/fetch.py 2>&1 | tee map.log
+        shell: bash -o pipefail {0}
+      - name: Publish result branch
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/map"
+          mkdir -p "$out"
+          cp map.log "$out"/
+          cp data/maps/tehran/hemmat.json "$out"/ 2>/dev/null || true
+          cd "$out"
+          git init -q -b map-data
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Map data for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" map-data

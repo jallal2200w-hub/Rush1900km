@@ -1,0 +1,6 @@
+{
+	"name": "بزرگراه همت، تهران",
+	"provider": "osm_straight",
+	"file": "res://data/maps/tehran/hemmat.json",
+	"attribution": "© OpenStreetMap contributors"
+}

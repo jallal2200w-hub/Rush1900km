@@ -1,0 +1,10 @@
+.godot/
+build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+android/
+.DS_Store
+__pycache__/

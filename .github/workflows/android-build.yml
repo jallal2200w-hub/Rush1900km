@@ -1,0 +1,255 @@
+
+name: Android APK
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_EDITOR_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+  GODOT_TEMPLATES_SHA512: ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079
+  BUILD_TOOLS: "36.1.0"
+
+jobs:
+  build:
+    name: Test and export APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-android-v1
+
+      - name: Download Godot and Android export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          editor="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          templates="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -O "$base/$editor"
+          curl -fsSL --retry 3 -O "$base/$templates"
+          echo "${GODOT_EDITOR_SHA512}  $editor" | sha512sum -c -
+          echo "${GODOT_TEMPLATES_SHA512}  $templates" | sha512sum -c -
+          mkdir -p ~/godot
+          unzip -q "$editor" -d ~/godot
+          mv ~/godot/Godot_v* ~/godot/godot
+          target=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$target"
+          unzip -qj "$templates" templates/android_debug.apk templates/android_release.apk templates/version.txt -d "$target"
+
+      - name: Prepare Android SDK
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;${BUILD_TOOLS}" > /dev/null
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/debug.keystore"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+            echo "Using the keystore from the ANDROID_DEBUG_KEYSTORE_BASE64 secret."
+          else
+            keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "::notice::A temporary signing key was generated. Uninstall the previous build before installing this one."
+          fi
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+
+      - name: Configure Godot editor
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.7.tres <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          SETTINGS
+
+      - name: Import project and run tests
+        run: tools/run_checks.sh ~/godot/godot
+
+      - name: Render screenshots
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          command -v xvfb-run > /dev/null && dpkg -s libgl1-mesa-dri > /dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null; }
+          mkdir -p build/shots
+          xvfb-run -a -s "-screen 0 1600x720x24" ~/godot/godot --path . --rendering-driver opengl3 \
+            --audio-driver Dummy --fixed-fps 60 --resolution 1560x720 res://tests/screenshots.tscn -- "$PWD/build/shots" 2>&1 | tee build/shots.log
+          if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error|^ERROR:" build/shots.log; then exit 1; fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: screenshots
+          path: build/shots
+          if-no-files-found: warn
+
+      - name: Export APKs
+        run: |
+          set -euo pipefail
+          sed -i "s|^version/code=.*|version/code=${GITHUB_RUN_NUMBER}|" export_presets.cfg
+          mkdir -p build
+          for preset in "Android:build/CarRush1900km.apk" "Android Emulator Test:build/emulator-test.apk"; do
+            name="${preset%%:*}"
+            file="${preset#*:}"
+            ~/godot/godot --headless --path . --export-debug "$name" "$file" 2>&1 | tee build/export.log
+            test -s "$file"
+            if grep -E "SCRIPT ERROR|^ERROR:" build/export.log; then exit 1; fi
+          done
+
+      - name: Verify the APK
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/${BUILD_TOOLS}"
+          apk=build/CarRush1900km.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/zipalign" -c 4 "$apk"
+          "$tools/aapt2" dump badging "$apk" | tee build/badging.txt
+          grep -q "package: name='io.github.jallal2200w.carrush1900km'" build/badging.txt
+          grep -q "native-code:.*'arm64-v8a'" build/badging.txt
+          grep -q "native-code:.*'armeabi-v7a'" build/badging.txt
+          unzip -l "$apk" > build/contents.txt
+          grep -q "assets/data/maps/active_map.json" build/contents.txt
+          grep -q "assets/data/maps/tehran/hemmat.json" build/contents.txt
+          grep -q "assets/data/hadith.json" build/contents.txt
+          if grep -q "assets/tests/" build/contents.txt; then echo "Tests leaked into the APK"; exit 1; fi
+          sha256sum "$apk" | tee build/CarRush1900km.apk.sha256
+          ls -lh "$apk"
+
+      - name: Export the signed release APK
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::notice::Release signing secrets are not set, so only the debug APK was built."
+            exit 0
+          fi
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          apk=build/CarRush1900km-release.apk
+          ~/godot/godot --headless --path . --export-release "Android Release" "$apk" 2>&1 | tee build/export-release.log
+          test -s "$apk"
+          if grep -E "SCRIPT ERROR|^ERROR:" build/export-release.log; then exit 1; fi
+          "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner" verify --print-certs "$apk"
+          sha256sum "$apk" | tee "$apk.sha256"
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: CarRush1900km-release
+          path: build/CarRush1900km-release.apk*
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: CarRush1900km-apk
+          path: |
+            build/CarRush1900km.apk
+            build/CarRush1900km.apk.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload emulator build
+        uses: actions/upload-artifact@v6
+        with:
+          name: emulator-test-apk
+          path: build/emulator-test.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  emulator:
+    name: Install and drive on Android emulator
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: emulator-test-apk
+          path: build
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Reset Android ADB
+        run: |
+          set -euo pipefail
+          adb kill-server || true
+          adb start-server
+          adb version
+
+      - name: Smoke test
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          cores: 4
+          # Plain SwiftShader GL cannot link Godot's shaders (godotengine/godot#109550);
+          # ANGLE on top of SwiftShader Vulkan can.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: tools/emulator_smoke.sh build/emulator-test.apk
+
+      - name: Upload screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: emulator-report
+          path: build/emulator
+          if-no-files-found: warn
