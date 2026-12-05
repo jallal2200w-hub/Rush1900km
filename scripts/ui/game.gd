@@ -14,6 +14,9 @@ var audio: CarAudio
 var helicopter: PoliceHelicopter
 var jet: JetPursuit
 var pedestrian: PedestrianController
+var milad_tower: MiladTower
+var milad_entry_button: Button
+var inside_milad_lobby := false
 var skid_marks: SkidMarks
 var _moved := false
 
@@ -28,6 +31,7 @@ func _ready() -> void:
 	world = World.new()
 	world.name = "World"
 	level.add_child(world)
+	milad_tower = world.get_node_or_null("City/MiladTower") as MiladTower
 	car = CAR_SCENE.instantiate()
 	car.appearance = car.appearance.duplicate(true)
 	car.appearance.paint_color = Settings.car_paint_color
@@ -67,6 +71,16 @@ func _ready() -> void:
 	controls = TouchControls.new()
 	controls.process_mode = Node.PROCESS_MODE_PAUSABLE
 	layer.add_child(controls)
+	milad_entry_button = Button.new()
+	milad_entry_button.name = "MiladEntryButton"
+	milad_entry_button.text = "ورود به لابی برج"
+	milad_entry_button.size = Vector2(230.0, 58.0)
+	milad_entry_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	milad_entry_button.position = Vector2(-115.0, -138.0)
+	milad_entry_button.visible = false
+	milad_entry_button.process_mode = Node.PROCESS_MODE_PAUSABLE
+	layer.add_child(milad_entry_button)
+	milad_entry_button.pressed.connect(_use_milad_entrance)
 	pause_menu = PauseMenu.new()
 	layer.add_child(pause_menu)
 	pause_menu.hide()
@@ -156,6 +170,8 @@ func _toggle_walk_mode() -> void:
 		car.player_controlled = true
 		pedestrian.queue_free()
 		pedestrian = null
+		inside_milad_lobby = false
+		milad_entry_button.visible = false
 		controls.set_walk_mode(false)
 		camera.follow(car)
 		camera.make_current()
@@ -172,6 +188,34 @@ func _process(delta: float) -> void:
 		print("[CarRush] car is moving")
 	if car.global_position.y < -5.0:
 		reset_car()
+	_update_milad_entry_button()
+
+
+func _update_milad_entry_button() -> void:
+	if pedestrian == null or milad_tower == null:
+		milad_entry_button.visible = false
+		return
+	var target := milad_tower.to_global(Vector3(-20.0 if inside_milad_lobby else -30.0, 0.65, 0.0))
+	var nearby := pedestrian.global_position.distance_to(target) <= 8.0
+	milad_entry_button.visible = nearby
+	milad_entry_button.text = "خروج از لابی" if inside_milad_lobby else "ورود به لابی برج"
+
+
+func _use_milad_entrance() -> void:
+	if pedestrian == null or milad_tower == null:
+		return
+	if inside_milad_lobby:
+		milad_tower.interior.close_entrance()
+		pedestrian.global_position = milad_tower.to_global(Vector3(-36.0, 0.65, 0.0))
+		pedestrian.rotation.y = -PI * 0.5
+		inside_milad_lobby = false
+		hud.show_credit("از لابی برج خارج شدی.")
+	else:
+		milad_tower.interior.open_entrance()
+		pedestrian.global_position = milad_tower.to_global(Vector3(-20.0, 0.65, 0.0))
+		pedestrian.rotation.y = PI * 0.5
+		inside_milad_lobby = true
+		hud.show_credit("به لابی برج میلاد خوش آمدی!")
 
 
 func _unhandled_input(event: InputEvent) -> void:
