@@ -7,6 +7,8 @@ signal pause_requested
 signal reset_requested
 signal view_requested
 signal walk_toggle_requested
+signal jump_requested
+signal parachute_requested
 
 const MOUSE_POINTER := -100
 
@@ -22,6 +24,8 @@ var walk_back: TouchButton
 var walk_left: TouchButton
 var walk_right: TouchButton
 var walk_toggle: TouchButton
+var jump_button: TouchButton
+var parachute_button: TouchButton
 var walk_mode := false
 
 var _buttons: Array[TouchButton] = []
@@ -47,6 +51,10 @@ func _ready() -> void:
 	walk_right = _add(TouchButton.Icon.RIGHT, "walk_right", 76.0, UiStyle.ACCENT)
 	walk_toggle = _add(TouchButton.Icon.WALK, "", 52.0, UiStyle.WARM)
 	walk_toggle.tapped.connect(walk_toggle_requested.emit)
+	jump_button = _add(TouchButton.Icon.JUMP, "", 54.0, UiStyle.WARM)
+	parachute_button = _add(TouchButton.Icon.PARACHUTE, "", 54.0, UiStyle.ACCENT)
+	jump_button.tapped.connect(jump_requested.emit)
+	parachute_button.tapped.connect(parachute_requested.emit)
 	set_walk_mode(false)
 	pause_button.tapped.connect(pause_requested.emit)
 	reset_button.tapped.connect(reset_requested.emit)
@@ -70,6 +78,8 @@ func layout() -> void:
 	walk_forward.set_center(Vector2(far - 125.0, low - 190.0))
 	walk_back.set_center(Vector2(far - 125.0, low - 45.0))
 	walk_toggle.set_center(Vector2(far - 70.0, margin.y + 145.0))
+	jump_button.set_center(Vector2(far - 205.0, margin.y + 145.0))
+	parachute_button.set_center(Vector2(far - 340.0, margin.y + 145.0))
 
 
 func set_walk_mode(value: bool) -> void:
@@ -79,6 +89,8 @@ func set_walk_mode(value: bool) -> void:
 	for button: TouchButton in [walk_forward, walk_back, walk_left, walk_right]:
 		button.visible = value
 	walk_toggle.visible = value
+	jump_button.visible = value
+	parachute_button.visible = value
 	release_all()
 	layout()
 
