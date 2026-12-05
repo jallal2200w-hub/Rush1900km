@@ -13,6 +13,7 @@ var pause_menu: PauseMenu
 var audio: CarAudio
 var helicopter: PoliceHelicopter
 var jet: JetPursuit
+var pedestrian: PedestrianController
 var skid_marks: SkidMarks
 var _moved := false
 
@@ -75,6 +76,7 @@ func _ready() -> void:
 	controls.pause_requested.connect(set_paused.bind(true))
 	controls.reset_requested.connect(reset_car)
 	controls.view_requested.connect(toggle_view)
+	controls.walk_toggle_requested.connect(_toggle_walk_mode)
 	pause_menu.resume_requested.connect(set_paused.bind(false))
 	pause_menu.reset_requested.connect(func() -> void:
 		reset_car()
@@ -146,6 +148,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		reset_car()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_C:
 		toggle_view()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
+		_toggle_walk_mode()
 
 
 func _notification(what: int) -> void:
