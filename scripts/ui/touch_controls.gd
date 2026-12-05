@@ -16,6 +16,12 @@ var brake: TouchButton
 var pause_button: TouchButton
 var reset_button: TouchButton
 var view_button: TouchButton
+var walk_forward: TouchButton
+var walk_back: TouchButton
+var walk_left: TouchButton
+var walk_right: TouchButton
+var walk_toggle: TouchButton
+var walk_mode := false
 
 var _buttons: Array[TouchButton] = []
 ## pointer id -> TouchButton currently under that finger.
@@ -34,6 +40,13 @@ func _ready() -> void:
 	reset_button = _add(TouchButton.Icon.RESET, "", 40.0, UiStyle.WARM)
 	view_button = _add(TouchButton.Icon.VIEW, "", 40.0, UiStyle.WARM)
 	view_button.tapped.connect(view_requested.emit)
+	walk_forward = _add(TouchButton.Icon.UP, "walk_forward", 76.0, UiStyle.ACCENT)
+	walk_back = _add(TouchButton.Icon.DOWN, "walk_back", 76.0, UiStyle.ACCENT)
+	walk_left = _add(TouchButton.Icon.LEFT, "walk_left", 76.0, UiStyle.ACCENT)
+	walk_right = _add(TouchButton.Icon.RIGHT, "walk_right", 76.0, UiStyle.ACCENT)
+	walk_toggle = _add(TouchButton.Icon.WALK, "", 52.0, UiStyle.WARM)
+	walk_toggle.tapped.connect(view_requested.emit)
+	set_walk_mode(false)
 	pause_button.tapped.connect(pause_requested.emit)
 	reset_button.tapped.connect(reset_requested.emit)
 	resized.connect(layout)
@@ -51,6 +64,22 @@ func layout() -> void:
 	pause_button.set_center(Vector2(far - 66.0, margin.y + 62.0))
 	reset_button.set_center(Vector2(far - 172.0, margin.y + 62.0))
 	view_button.set_center(Vector2(far - 278.0, margin.y + 62.0))
+	walk_left.set_center(Vector2(margin.x + 115.0, low - 105.0))
+	walk_right.set_center(Vector2(margin.x + 285.0, low - 105.0))
+	walk_forward.set_center(Vector2(far - 125.0, low - 190.0))
+	walk_back.set_center(Vector2(far - 125.0, low - 45.0))
+	walk_toggle.set_center(Vector2(far - 70.0, margin.y + 145.0))
+
+
+func set_walk_mode(value: bool) -> void:
+	walk_mode = value
+	for button: TouchButton in [left, right, gas, brake, reset_button, view_button]:
+		button.visible = not value
+	for button: TouchButton in [walk_forward, walk_back, walk_left, walk_right]:
+		button.visible = value
+	walk_toggle.visible = value
+	release_all()
+	layout()
 
 
 func release_all() -> void:
