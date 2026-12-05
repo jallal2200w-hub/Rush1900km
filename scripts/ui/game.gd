@@ -129,6 +129,39 @@ func go_to_menu() -> void:
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
+
+## Switches between driving and first-person walking beside the car.
+func _toggle_walk_mode() -> void:
+	if pedestrian == null:
+		if car.speed_kmh() > 3.0:
+			hud.show_credit("برای پیاده‌شدن، اول ماشین را متوقف کن.")
+			return
+		controls.release_all()
+		car.player_controlled = false
+		car.hide()
+		pedestrian = PedestrianController.new()
+		pedestrian.global_position = car.global_position + car.global_transform.basis.x * 2.0
+		pedestrian.rotation.y = car.rotation.y
+		world.add_child(pedestrian)
+		controls.set_walk_mode(true)
+		pedestrian.view_camera.make_current()
+	else:
+		controls.release_all()
+		var return_transform := Transform3D(
+			Basis(Vector3.UP, pedestrian.rotation.y),
+			pedestrian.global_position - pedestrian.global_transform.basis.x * 2.0
+		)
+		car.teleport(return_transform)
+		car.show()
+		car.player_controlled = true
+		pedestrian.queue_free()
+		pedestrian = null
+		controls.set_walk_mode(false)
+		camera.follow(car)
+		camera.make_current()
+		camera.snap()
+
+
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
