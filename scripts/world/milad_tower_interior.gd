@@ -71,8 +71,8 @@ func _build_entrance() -> void:
 	_box(entrance, "EntranceCanopy", Vector3(13.0, 0.55, 11.0), Vector3(-34.0, 8.0, 0.0), BRONZE_COLOR)
 	for side: float in [-1.0, 1.0]:
 		_box(entrance, "EntranceColumn", Vector3(0.9, 7.4, 0.9), Vector3(-29.0, 4.0, side * 4.5), WALL)
-	_box(entrance, "LeftGlassDoor", Vector3(0.12, 4.2, 2.0), Vector3(-28.5, 2.6, -1.05), DARK_GLASS)
-	_box(entrance, "RightGlassDoor", Vector3(0.12, 4.2, 2.0), Vector3(-28.5, 2.6, 1.05), DARK_GLASS)
+	_left_door = _box(entrance, "LeftGlassDoor", Vector3(0.12, 4.2, 2.0), Vector3(-28.5, 2.6, -1.05), DARK_GLASS)
+	_right_door = _box(entrance, "RightGlassDoor", Vector3(0.12, 4.2, 2.0), Vector3(-28.5, 2.6, 1.05), DARK_GLASS)
 	_box(entrance, "EntranceSign", Vector3(5.5, 0.8, 0.18), Vector3(-28.8, 6.2, 0.0), GOLD, true)
 	var sign := Label3D.new()
 	sign.name = "MiladTowerSign"
@@ -86,6 +86,33 @@ func _build_entrance() -> void:
 
 
 const BRONZE_COLOR := Color(0.22, 0.16, 0.11)
+
+
+var entrance_open := false
+var _left_door: MeshInstance3D
+var _right_door: MeshInstance3D
+
+
+func open_entrance() -> void:
+	if entrance_open:
+		return
+	entrance_open = true
+	var tween := create_tween().set_parallel(true)
+	if is_instance_valid(_left_door):
+		tween.tween_property(_left_door, "position:z", -2.35, 0.65)
+	if is_instance_valid(_right_door):
+		tween.tween_property(_right_door, "position:z", 2.35, 0.65)
+
+
+func close_entrance() -> void:
+	if not entrance_open:
+		return
+	entrance_open = false
+	var tween := create_tween().set_parallel(true)
+	if is_instance_valid(_left_door):
+		tween.tween_property(_left_door, "position:z", -1.05, 0.65)
+	if is_instance_valid(_right_door):
+		tween.tween_property(_right_door, "position:z", 1.05, 0.65)
 
 
 func _build_lobby() -> void:
