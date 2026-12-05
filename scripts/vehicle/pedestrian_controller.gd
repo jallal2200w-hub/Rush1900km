@@ -12,6 +12,8 @@ var view_camera: Camera3D
 var jumping := false
 var parachute_deployed := false
 var parachute_visual: Node3D
+var parachute_canopy: MeshInstance3D
+var parachute_deploy_progress := 0.0
 var camera_mode := 0
 var _motion_clock := 0.0
 var _camera_bump := 0.0
@@ -70,12 +72,15 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(parachute_visual):
 			parachute_visual.queue_free()
 			parachute_visual = null
+			parachute_canopy = null
+			parachute_deploy_progress = 0.0
 	if was_grounded and input.length() > 0.05:
 		_motion_clock += delta * WALK_SPEED * 2.4
 	elif jumping:
 		_motion_clock += delta * (5.0 if parachute_deployed else 9.0)
 	_camera_bump = move_toward(_camera_bump, 0.0, delta * 0.7)
 	_update_camera_motion(delta, input)
+	_update_parachute_visual(delta)
 
 
 func cycle_camera() -> void:
@@ -98,6 +103,17 @@ func _update_camera_motion(delta: float, input: Vector2) -> void:
 		view_camera.fov = lerpf(view_camera.fov, 78.0 + (7.0 if jumping and not parachute_deployed else 5.0 if parachute_deployed else 0.0), 1.0 - exp(-4.0 * delta))
 	else:
 		_update_camera_pose()
+
+
+func _update_parachute_visual(delta: float) -> void:
+	if not parachute_deployed or not is_instance_valid(parachute_visual) or not is_instance_valid(parachute_canopy):
+		return
+	parachute_deploy_progress = minf(parachute_deploy_progress + delta * 1.8, 1.0)
+	var inflate := 1.0 - pow(1.0 - parachute_deploy_progress, 3.0)
+	parachute_canopy.scale = Vector3(2.5, 0.75, 1.35) * inflate
+	var sway := sin(_motion_clock * 0.8) * 0.12
+	parachute_visual.rotation.z = lerpf(parachute_visual.rotation.z, sway, 1.0 - exp(-2.5 * delta))
+	parachute_visual.rotation.x = lerpf(parachute_visual.rotation.x, cos(_motion_clock * 0.55) * 0.045, 1.0 - exp(-2.0 * delta))
 
 
 func _update_camera_pose() -> void:
@@ -132,13 +148,15 @@ func deploy_parachute() -> bool:
 	canopy_mesh.radius = 1.0
 	canopy_mesh.height = 1.0
 	canopy.mesh = canopy_mesh
-	canopy.scale = Vector3(2.5, 0.75, 1.35)
+	canopy.scale = Vector3(0.08, 0.05, 0.08)
 	canopy.position = Vector3(0.0, 3.0, 0.0)
 	var canopy_material := StandardMaterial3D.new()
 	canopy_material.albedo_color = Color(0.95, 0.16, 0.08)
 	canopy_material.roughness = 0.75
 	canopy.material_override = canopy_material
 	parachute_visual.add_child(canopy)
+	parachute_canopy = canopy
+	parachute_deploy_progress = 0.0
 	var harness := MeshInstance3D.new()
 	var harness_mesh := BoxMesh.new()
 	harness_mesh.size = Vector3(0.55, 0.65, 0.28)
