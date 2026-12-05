@@ -6,17 +6,17 @@ const BASE_DISTANCE := 6.4
 const BASE_HEIGHT := 2.45
 ## Physics layer of solid scenery that must not hide the car.
 const OCCLUDER_MASK := 1
+enum ViewMode { DRIVER_EYES, HOOD, CHASE }
 
 var target: CarController
+var view_mode: ViewMode = ViewMode.DRIVER_EYES
+var _motion_time := 0.0
 ## True for the view from the driver's seat.
 var cockpit := false:
 	set(value):
 		cockpit = value
-		near = 0.5 if value else 1.0
-		if target:
-			target.visual.visible = not value
-			target.cockpit_interior.visible = value
-			snap()
+		view_mode = ViewMode.DRIVER_EYES if value else ViewMode.CHASE
+		_apply_view_visibility()
 var _heading := Vector3.FORWARD
 
 
@@ -29,9 +29,23 @@ func _ready() -> void:
 
 func follow(car: CarController) -> void:
 	target = car
-	target.visual.visible = not cockpit
-	target.cockpit_interior.visible = cockpit
+	_apply_view_visibility()
 	snap()
+
+
+func cycle_view() -> void:
+	view_mode = (int(view_mode) + 1) % 3 as ViewMode
+	cockpit = view_mode == ViewMode.DRIVER_EYES
+	_apply_view_visibility()
+	snap()
+
+
+func _apply_view_visibility() -> void:
+	var eyes := view_mode == ViewMode.DRIVER_EYES
+	near = 0.5 if eyes else 1.0
+	if target and is_instance_valid(target.cockpit_interior):
+		target.visual.visible = not eyes
+		target.cockpit_interior.visible = eyes
 
 
 ## Moves instantly behind the car (after spawning or resetting).
@@ -49,6 +63,7 @@ func _process(delta: float) -> void:
 	var wanted := _flat(-car.basis.z)
 	var angle := _heading.signed_angle_to(wanted, Vector3.UP)
 	_heading = _heading.rotated(Vector3.UP, angle * (1.0 - exp(-6.0 * delta))).normalized()
+	_motion_time += delta * (2.0 + absf(target.speed) * 0.035)
 	var rush := clampf(absf(target.speed) / 75.0, 0.0, 1.0)
 	var blur := clampf((absf(target.speed) - 75.0) / 450.0, 0.0, 1.0)
 	fov = lerpf(fov, 66.0 + 14.0 * rush + 14.0 * blur, 1.0 - exp(-3.0 * delta))
@@ -59,10 +74,18 @@ func _place(origin: Vector3) -> void:
 	# The body trembles at very high speed.
 	var tremble := clampf((absf(target.speed) - 250.0) / 280.0, 0.0, 1.0) * 0.012
 	var jolt := Vector3(randf_range(-tremble, tremble), randf_range(-tremble, tremble), 0.0)
-	if cockpit:
-		var eye := origin + Vector3.UP * 1.38 + _heading * 0.25 + jolt
+	if view_mode == ViewMode.DRIVER_EYES:
+		var accel_shake := clampf(absf(target._last_acceleration) / 32.0, 0.0, 1.0) * 0.018
+		var lateral := clampf(absf(target._yaw_rate * target.speed) / 18.0, 0.0, 1.0)
+		var bob := Vector3(sin(_motion_time * 0.5) * accel_shake, sin(_motion_time) * (0.008 + lateral * 0.012), 0.0)
+		var eye := origin + Vector3.UP * 1.52 + _heading * 0.22 + jolt + bob
 		global_position = eye
-		look_at(eye + _heading * 30.0 + Vector3.DOWN * 1.1, Vector3.UP)
+		look_at(eye + _heading * 30.0 + Vector3.DOWN * 0.9, Vector3.UP)
+		return
+	if view_mode == ViewMode.HOOD:
+		var hood := origin + Vector3.UP * 1.22 + _heading * 1.45 + jolt
+		global_position = hood
+		look_at(hood + _heading * 35.0 + Vector3.DOWN * 0.35, Vector3.UP)
 		return
 	var scale_factor := Settings.camera_distance
 	var focus := origin + Vector3.UP * 1.15
